@@ -9,7 +9,7 @@ Usa `GET /v1/catalog` per scegliere un ID e `GET /v1/native/models/{id}` per leg
 | Audio.cpp con Zonos3 Mini | `speech`, `encode_reference` | `voice`, WAV di riferimento, embedding e codici `.npy` riutilizzabili. La scheda legge dal model spec i parametri, compresi lingua di normalizzazione, intensità LUFS, ritmo in byte UTF-8/s, banda, guida, campionamento e chunking. Il preset di partenza è `ginevra`. La modalità ZAC `reference` richiede i pesi opzionali del codec e del teacher. |
 | Audio.cpp con VoxCPM2 | `speech` | WAV di riferimento, `reference_text`, `ultimate_clone`, `tone` descrittivo, guida, step, campionamento e chunking. Il testo da leggere guida la lingua. I transcript del riferimento servono al profilo di clonazione che li usa. |
 | NeMo Speech | `transcribe`, `diarize` per Parakeet | Lingua, punteggiatura, verbatim, dizionario di parole e boost, granularità dei timestamp e speaker. `transcribe` supporta JSON, JSON dettagliato, testo e sottotitoli. `diarize` supporta `streaming` e `offline`. |
-| WhisperX Large v3 | `transcribe` | Trascrizione multilingue. Allineamento Wav2Vec2 per italiano e inglese con timestamp a carattere, parola o segmento. |
+| WhisperX Large v3 | `transcribe`, `align` | Trascrizione multilingue e allineamento di un testo esistente. Wav2Vec2 per italiano e inglese con timestamp a carattere, parola e segmento. |
 | Stable Diffusion.cpp | `image` | `prompt`, `size` oppure `width` e `height`, `seed`, `engine_options`. Le opzioni includono negative prompt, sampler, scheduler, CFG, guida, step, sigma, denoise, cache e controlli dei riferimenti. Invia `init_image`, `mask` o, per FLUX.2 Klein, `reference_images`. Il risultato della generazione viene consegnato come un job PNG. |
 | HOT-Step CPP | `music` | Parametri di generazione e campionamento, separati fra pianificazione e sintesi per ACE-Step. Usa `source_audio` per Stable Audio 3 SDEdit o MiniMax audio-to-audio. ACE-Step accetta sorgente e riferimento timbrico. Consulta la scheda per i nomi esatti dei controlli supportati. Il risultato viene consegnato come un job WAV. |
 | PrismML LLM e MiniCPM OCR | `chat`, `tokenize`, `detokenize`, `completion` per LLM | JSON di inferenza PrismML, inclusi campionatori e grammatiche. Usa immagini PNG, JPEG o WebP inline nei messaggi. Per un PDF invia le pagine rasterizzate. |
@@ -51,6 +51,22 @@ possono essere privi di intervallo. Gli allineatori installati sono `it` ed
 `en`. Whisper Large v3 può rilevare e trascrivere altre lingue. Se chiedi
 i caratteri per una lingua senza allineatore, ricevi HTTP 422. I profili
 `whisperx-large-v3-gpu` e `whisperx-large-v3-cpu` fissano il dispositivo.
+
+Per trascrivere puoi specificare `prompt` o `initial_prompt`, `hotwords`, `beam_size`, `vad_filter`,
+`condition_on_previous_text` e `temperature`. Il prompt aiuta il riconoscimento di nomi e termini.
+`task=translate` traduce in inglese con tempi di segmento.
+
+Per allineare un testo esistente usa `POST /v1/audio/alignments` con i campi multipart `file`,
+`model=whisperx-large-v3-gpu`, `language=it` e `text`. Per audio oltre 60 secondi passa
+`segments` come array JSON con `text`, `start` ed `end` in secondi, al posto di `text`.
+La risposta contiene `characters`, `words` e `segments`. Punteggiatura o caratteri senza
+evidenza acustica possono comparire senza intervallo. La stessa operazione è disponibile nel
+nativo e nel tool MCP `transcribe` come `operation=align`, passando `text` o `segments` in
+`parameters` e il WAV in `attachments.audio`.
+
+Parakeet V3 accetta `timestamp_granularities[]=char` nelle trascrizioni JSON in italiano e inglese
+quando l'allineatore WhisperX è installato. Il riconoscimento, le parole originali e l'eventuale
+diarizzazione restano di Parakeet. Wav2Vec2 aggiunge i caratteri in un secondo passaggio.
 
 Sulla workstation `deploy/Install-WhisperX.ps1` installa i tre checkpoint sotto
 `Models\STT\whisperx-large-v3` su D, con i riferimenti in `SOURCE.txt`.

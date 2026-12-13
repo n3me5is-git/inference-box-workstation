@@ -8,7 +8,7 @@ window.inferenceMedia = (() => {
   const extras = byId("media-raw");
   const status = byId("media-options-status");
   const operationLabels = {speech: "Sintetizza", encode_reference: "Estrai l’impronta vocale",
-    transcribe: "Trascrivi", diarize: "Rileva solo i parlanti"};
+    transcribe: "Trascrivi", diarize: "Rileva solo i parlanti", align: "Allinea un testo esistente"};
   const attachmentLabels = {reference_audio: "Audio di riferimento (WAV)", speaker_embedding: "Impronta vocale (.npy)",
     reference_codes: "Codici del riferimento (.npy)", cfm_noise: "Rumore CFM (.npy)", init_image: "Immagine iniziale",
     mask: "Maschera", reference_images: "Immagini di riferimento", source_audio: "Audio sorgente (WAV)"};
@@ -36,7 +36,8 @@ window.inferenceMedia = (() => {
     row.textContent = label;
     if (hints[key]) row.dataset.help = hints[key];
     const select = ["choice", "boolean"].includes(type);
-    const control = document.createElement(select ? "select" : (type === "json" ? "textarea" : "input"));
+    const multiline = type === "json" || type === "multiline";
+    const control = document.createElement(select ? "select" : (multiline ? "textarea" : "input"));
     control.dataset.field = group ? group + "." + key : key;
     if (select) {
       control.append(new Option(hint || "Predefinito", ""));
@@ -44,7 +45,7 @@ window.inferenceMedia = (() => {
         const [id, title] = Array.isArray(value) ? value : [value, value];
         control.append(new Option(title, id));
       }
-    } else if (type !== "json") {
+    } else if (!multiline) {
       control.type = type;
       if (type === "number") control.step = "any";
       if (min !== undefined) control.min = min;
@@ -94,9 +95,16 @@ window.inferenceMedia = (() => {
       for (const item of cap.options || []) specification(item);
     }
     if (action === "transcription") {
+      const operation = cap.operations.length > 1
+        ? choice("operation", "Operazione", cap.operations.map(item => [item, operationLabels[item]]), "Trascrivi")
+        : null;
       if (cap.operations.includes("diarize")) {
-        choice("operation", "Operazione", cap.operations.map(item => [item, operationLabels[item]]), "Trascrivi");
         choice("mode", "Modalità rilevamento parlanti", ["offline", "streaming"]);
+      }
+      if (cap.operations.includes("align")) {
+        add(fields, "text", "Testo di riferimento", {type:"multiline", hint:"Inserisci le parole pronunciate nell’audio"});
+        add(advanced, "segments", "Segmenti con tempi indicativi (JSON)",
+          {type:"json", hint:'[{"text":"Buongiorno","start":0,"end":2}]'});
       }
       choice("response_format", "Formato risposta", ["verbose_json", "json", "text", "srt", "vtt"]);
       if (cap.fields.includes("automatic_punctuation")) bool("automatic_punctuation", "Punteggiatura automatica");
@@ -109,8 +117,25 @@ window.inferenceMedia = (() => {
       }
       if (cap.fields.includes("beam_size")) numeric("beam_size", "Larghezza beam", null, 1);
       if (cap.fields.includes("vad_filter")) bool("vad_filter", "Filtra il silenzio");
+      if (cap.fields.includes("prompt")) add(fields, "prompt", "Prompt guida", {type:"multiline", hint:"Nomi e termini utili per la trascrizione"});
+      if (cap.fields.includes("hotwords")) add(advanced, "hotwords", "Parole da favorire");
+      if (cap.fields.includes("task")) choice("task", "Compito", [["transcribe", "Trascrivi"], ["translate", "Traduci in inglese"]]);
+      if (cap.fields.includes("temperature")) numeric("temperature", "Temperatura", null, 0);
+      if (cap.fields.includes("condition_on_previous_text")) bool("condition_on_previous_text", "Usa il testo precedente");
       if (cap.fields.includes("speech_contexts")) add(advanced, "speech_contexts", "Frasi da favorire (JSON)",
         {type:"json", hint:'[{"phrases":["Torino"],"boost":5}]'});
+      if (operation) {
+        const alignFields = new Set(["text", "segments"]);
+        const updateOperation = () => {
+          for (const {key, control} of controls) {
+            if (key === "operation") continue;
+            control.parentElement.hidden = operation.value === "align" ? !alignFields.has(key) :
+              operation.value === "diarize" ? key !== "mode" : alignFields.has(key) || key === "mode";
+          }
+        };
+        operation.addEventListener("change", updateOperation);
+        updateOperation();
+      }
     }
     if (action === "image") {
       numeric("seed", "Seed");
@@ -211,6 +236,7 @@ window.inferenceMedia = (() => {
     let uploaded = 0;
     let operation;
     for (const {key, type, group, control} of controls) {
+      if (control.parentElement.hidden) continue;
       if (type === "file") {
         const files = [...control.files];
         if (!files.length) continue;

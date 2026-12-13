@@ -19,12 +19,14 @@ from .image_sizes import COMMON_RATIOS, COMPATIBLE_PRESETS, format_size, largest
 NATIVE = "/v1/native/inference"
 REALTIME = "/v1/audio/transcriptions/realtime"
 DIARIZE = "/v1/audio/diarizations"
+ALIGN = "/v1/audio/alignments"
 
 ASR_FIELDS = {
     "language", "response_format", "automatic_punctuation", "verbatim", "profanity_filter",
     "timestamp_granularities[]", "diarization", "max_speaker_count", "speech_contexts", "prompt", "streaming",
 }
-WHISPERX_FIELDS = {"language", "response_format", "timestamp_granularities[]", "beam_size", "vad_filter", "prompt"}
+WHISPERX_FIELDS = {"language", "response_format", "timestamp_granularities[]", "beam_size", "vad_filter", "prompt",
+                   "initial_prompt", "hotwords", "condition_on_previous_text", "temperature", "task"}
 IMAGE_FLAGS = set("""
 steps cfg-scale img-cfg-scale negative-prompt sampling-method scheduler sigmas guidance slg-scale skip-layers
 skip-layer-start skip-layer-end eta flow-shift strength clip-skip timestep-shift rng sampler-rng prediction
@@ -271,6 +273,39 @@ def temporary_files(files, root):
         yield result
 
 
+def alignment_worker(config):
+    profile = config.profiles.get("whisperx-large-v3")
+    if not profile or profile.adapter != "whisperx":
+        return None
+    backend = profile.model_copy(update={
+        "id": "stt-character-aligner",
+        "command": [*profile.command, "--alignment-only"],
+        "assets": [asset for asset in profile.assets if not asset.endswith("/model.bin")],
+    })
+    return backend if config.available(backend) else None
+
+
+def parakeet_alignment_segments(payload):
+    if segments := payload.get("segments"):
+        return [{key: row[key] for key in ("text", "start", "end")} for row in segments
+                if row.get("text", "").strip() and row.get("end", 0) > row.get("start", 0)]
+    segments = []
+    speaker = None
+    for row in payload.get("words", []):
+        word = row.get("word") or row.get("text")
+        start, end = row.get("start"), row.get("end")
+        if not word or not isinstance(start, (int, float)) or not isinstance(end, (int, float)) or end <= start:
+            continue
+        current_speaker = row.get("speaker")
+        if not segments or end - segments[-1]["start"] > 15 or current_speaker != speaker:
+            segments.append({"text": word.strip(), "start": start, "end": end})
+        else:
+            segments[-1]["text"] += " " + word.strip()
+            segments[-1]["end"] = end
+        speaker = current_speaker
+    return segments
+
+
 def stt_fields(params, *, diarize=False, strict=True, profile=None):
     whisperx = profile is not None and profile.adapter == "whisperx"
     accepted = {"mode"} if diarize else (WHISPERX_FIELDS if whisperx else ASR_FIELDS) | {"timestamp_granularities"}
@@ -282,7 +317,8 @@ def stt_fields(params, *, diarize=False, strict=True, profile=None):
             continue
         if key in {"timestamp_granularities", "timestamp_granularities[]"}:
             values = value if isinstance(value, list) else [value]
-            choices = ("word", "segment", "char") if whisperx else ("word", "segment")
+            choices = ("word", "segment", "char") if whisperx or (
+                profile is not None and profile.id == "parakeet-v3") else ("word", "segment")
             if any(item not in choices for item in values):
                 raise HTTPException(400, "Supported timestamp granularities: " + ", ".join(choices))
             fields.extend(("timestamp_granularities[]", item) for item in values)
@@ -293,6 +329,20 @@ def stt_fields(params, *, diarize=False, strict=True, profile=None):
         else:
             raise HTTPException(400, f"Invalid NeMo field {key}")
     return fields
+
+
+def align_fields(params):
+    if set(params) - {"language", "text", "segments"}:
+        raise HTTPException(400, "Provide language and text or timed segments")
+    language = params.get("language")
+    if language not in {"it", "en"}:
+        raise HTTPException(422, "Choose Italian (it) or English (en)")
+    text, segments = params.get("text"), params.get("segments")
+    if isinstance(text, str) and text.strip() and segments is None:
+        return [("language", language), ("text", text)]
+    if isinstance(segments, list) and segments and text is None:
+        return [("language", language), ("segments_json", json.dumps(segments, ensure_ascii=False))]
+    raise HTTPException(400, "Provide either a reference transcript or timed segments")
 
 
 def image_limits(profile):
@@ -481,11 +531,14 @@ def describe(config, profile):
                 "options": [item for item in spec.get("options", {}).get("request", []) if item.get("type") != "path"]}
     if kind == "stt":
         if profile.adapter == "whisperx":
-            return {"operations": ["transcribe"], "attachments": ["audio"], "fields": sorted(WHISPERX_FIELDS),
-                    "timestamp_granularities": ["word", "segment", "char"], "alignment_languages": ["it", "en"]}
+            return {"operations": ["transcribe", "align"], "attachments": ["audio"], "fields": sorted(WHISPERX_FIELDS),
+                    "timestamp_granularities": ["word", "segment", "char"], "alignment_languages": ["it", "en"],
+                    "alignment_fields": ["language", "text", "segments"], "alignment_plain_text_max_seconds": 60}
+        parakeet_chars = profile.id == "parakeet-v3" and alignment_worker(config) is not None
         return {"operations": ["transcribe", "diarize"] if "--diar-model" in profile.command else ["transcribe"],
                 "attachments": ["audio"], "fields": sorted(ASR_FIELDS), "realtime": REALTIME,
-                "timestamp_granularities": ["word", "segment"]}
+                "timestamp_granularities": ["word", "segment", "char"] if parakeet_chars else ["word", "segment"],
+                **({"alignment_languages": ["it", "en"], "character_alignment": "wav2vec2-ctc"} if parakeet_chars else {})}
     if kind == "image":
         limits = image_capabilities(profile)
         extra_options = {"sampling_preset", "lora_strength"} if profile.image_presets else set()

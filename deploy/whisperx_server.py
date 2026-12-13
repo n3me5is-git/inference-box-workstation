@@ -1,7 +1,9 @@
 """Local Whisper Large v3 and WhisperX Wav2Vec2 alignment for Inference Box."""
 
 import argparse
+import json
 import logging
+import math
 import os
 from pathlib import Path
 import sys
@@ -71,29 +73,19 @@ def subtitle(form, segments):
     return "\n".join(lines)
 
 
-def app_for(model_dir, device):
+def app_for(model_dir, device, alignment_only=False):
     from fastapi import FastAPI, File, Form, HTTPException, UploadFile
     from fastapi.responses import PlainTextResponse
     from faster_whisper.audio import decode_audio
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-    model = model_server(model_dir, device)
+    model = None if alignment_only else model_server(model_dir, device)
 
     @app.get("/health")
     def health():
         return {"status": "ok", "device": device}
 
-    @app.post("/v1/audio/transcriptions")
-    def transcribe(file: UploadFile = File(), language: str | None = Form(None),
-                   response_format: str = Form("json"),
-                   granularity: list[str] | None = Form(None, alias="timestamp_granularities[]"),
-                   beam_size: int = Form(5, ge=1, le=10), vad_filter: bool = Form(True),
-                   prompt: str | None = Form(None, max_length=2048)):
-        if response_format not in {"json", "verbose_json", "text", "srt", "vtt"}:
-            raise HTTPException(400, "Unsupported WhisperX response format")
-        requested = set(granularity or ["word", "segment"])
-        if requested - {"word", "segment", "char"}:
-            raise HTTPException(400, "Timestamp granularity must be word, segment or char")
+    def read_audio(file):
         signature = file.file.read(12)
         file.file.seek(0)
         if not (signature.startswith((b"ID3", b"fLaC", b"OggS")) or
@@ -108,16 +100,78 @@ def app_for(model_dir, device):
         duration = len(audio) / 16000
         if not 0 < duration <= 14400:
             raise HTTPException(400, "Audio must be nonempty and at most four hours")
+        return audio, duration
+
+    @app.post("/align")
+    def align(file: UploadFile = File(), language: str = Form(...),
+              segments_json: str | None = Form(None, max_length=2_000_000),
+              text: str | None = Form(None, max_length=100_000)):
+        if language not in {"it", "en"}:
+            raise HTTPException(422, "Character alignment is available in Italian and English")
+        if (segments_json is None) == (text is None):
+            raise HTTPException(400, "Provide one transcript text or a list of timed segments")
+        audio, duration = read_audio(file)
+        if text is not None and duration > 60:
+            raise HTTPException(422, "For audio over 60 seconds, provide timed transcript segments")
         try:
-            phrases, info = model.transcribe(audio, language=language or None, beam_size=beam_size,
-                                             vad_filter=vad_filter, initial_prompt=prompt,
-                                             condition_on_previous_text=False)
+            segments = ([{"text": text.strip(), "start": 0.0, "end": duration}]
+                        if text is not None else json.loads(segments_json))
+            if not isinstance(segments, list):
+                raise ValueError()
+            for segment in segments:
+                start, end = segment["start"], segment["end"]
+                if (not isinstance(segment["text"], str) or not segment["text"].strip() or not math.isfinite(start)
+                        or not math.isfinite(end) or not 0 <= start < end):
+                    raise ValueError()
+        except (ValueError, KeyError, TypeError) as error:
+            raise HTTPException(400, "Invalid transcript segments") from error
+        if not segments:
+            return {"characters": [], "words": [], "segments": [], "language": language, "duration": duration}
+        if any(segment["start"] >= duration or segment["end"] > duration + 0.1 for segment in segments):
+            raise HTTPException(400, "Transcript segments exceed the audio duration")
+        aligned = align_audio(model_dir, device, language, audio, segments, True)
+        if aligned is None:
+            raise HTTPException(422, f"No character aligner installed for {language}")
+        return {"characters": [char for row in aligned["segments"] for char in row.get("chars", [])],
+                "segments": aligned["segments"], "words": aligned["word_segments"],
+                "language": language, "duration": duration}
+
+    @app.post("/v1/audio/transcriptions")
+    def transcribe(file: UploadFile = File(), language: str | None = Form(None),
+                   response_format: str = Form("json"),
+                   granularity: list[str] | None = Form(None, alias="timestamp_granularities[]"),
+                   beam_size: int = Form(5, ge=1, le=10), vad_filter: bool = Form(True),
+                   prompt: str | None = Form(None, max_length=2048),
+                   initial_prompt: str | None = Form(None, max_length=2048),
+                   hotwords: str | None = Form(None, max_length=2048),
+                   condition_on_previous_text: bool = Form(False),
+                   temperature: float | None = Form(None, ge=0, le=1),
+                   task: str = Form("transcribe")):
+        if model is None:
+            raise HTTPException(404, "This worker only aligns an existing transcript")
+        if response_format not in {"json", "verbose_json", "text", "srt", "vtt"}:
+            raise HTTPException(400, "Unsupported WhisperX response format")
+        requested = set(granularity or ["word", "segment"])
+        if requested - {"word", "segment", "char"}:
+            raise HTTPException(400, "Timestamp granularity must be word, segment or char")
+        if task not in {"transcribe", "translate"} or (task == "translate" and "char" in requested):
+            raise HTTPException(400, "For translation use segment timing. Character alignment requires original speech.")
+        if prompt and initial_prompt and prompt != initial_prompt:
+            raise HTTPException(400, "Use only one guide prompt")
+        started = time.perf_counter()
+        audio, duration = read_audio(file)
+        try:
+            decoding = {"temperature": temperature} if temperature is not None else {}
+            phrases, info = model.transcribe(audio, language=language or None, beam_size=beam_size, task=task,
+                                             vad_filter=vad_filter, initial_prompt=initial_prompt or prompt,
+                                             hotwords=hotwords, condition_on_previous_text=condition_on_previous_text,
+                                             **decoding)
             raw = [{"text": phrase.text, "start": phrase.start, "end": phrase.end} for phrase in phrases]
         except ValueError as error:
             raise HTTPException(400, "Invalid Whisper language or audio parameters") from error
         text = "".join(row["text"] for row in raw).strip()
         torch_device = device
-        wants_ctc = response_format == "verbose_json" or "char" in requested
+        wants_ctc = task == "transcribe" and (response_format == "verbose_json" or "char" in requested)
         align_start = time.perf_counter()
         aligned = align_audio(model_dir, torch_device, info.language, audio, raw, "char" in requested) if raw and wants_ctc else None
         if "char" in requested and raw and aligned is None:
@@ -150,12 +204,13 @@ def main():
     parser.add_argument("--model-dir", type=Path, required=True)
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
+    parser.add_argument("--alignment-only", action="store_true")
     args = parser.parse_args()
     cuda_path = configure_runtime()
     try:
         import uvicorn
 
-        app = app_for(args.model_dir, args.device)
+        app = app_for(args.model_dir, args.device, args.alignment_only)
         uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False)
     finally:
         if cuda_path:

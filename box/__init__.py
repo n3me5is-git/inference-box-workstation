@@ -1,3 +1,3 @@
 """Inference Box orchestrator."""
 
-VERSION = "0.1.0-preview.56"
+VERSION = "0.1.0-preview.57"

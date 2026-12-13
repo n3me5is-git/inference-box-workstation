@@ -129,6 +129,11 @@ foreach ($name in 'box','deploy','ui','playground','docs','examples','tests','en
 Expand-Archive -LiteralPath $SourceArchive -DestinationPath $sources -Force
 
 $previous = Join-Path $backup 'InferenceBox'
+$whisperWorker = Join-Path $ModelRoot 'Engines\WhisperX\whisperx_server.py'
+$savedWorker = Join-Path $backup 'whisperx_server.py'
+if (Test-Path -LiteralPath $whisperWorker -PathType Leaf) {
+    Copy-Item -LiteralPath $whisperWorker -Destination $savedWorker
+}
 if (Test-Path -LiteralPath $active) {
     Assert-WithinHome $active
     Move-Item -LiteralPath $active -Destination $previous
@@ -143,6 +148,9 @@ try {
     }
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $profile) | Out-Null
     Copy-Item -LiteralPath $mergedProfile -Destination $profile -Force
+    if (Test-Path -LiteralPath $savedWorker -PathType Leaf) {
+        Copy-Item -LiteralPath (Join-Path $sourceStage 'deploy\whisperx_server.py') -Destination $whisperWorker -Force
+    }
 } catch {
     if (Test-Path -LiteralPath $active) {
         Assert-WithinHome $active
@@ -154,6 +162,7 @@ try {
     }
     $savedProfile = Join-Path $backup 'workstation.json'
     if (Test-Path -LiteralPath $savedProfile) { Copy-Item -LiteralPath $savedProfile -Destination $profile -Force }
+    if (Test-Path -LiteralPath $savedWorker) { Copy-Item -LiteralPath $savedWorker -Destination $whisperWorker -Force }
     throw
 }
 $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $ModelRoot 'Avvia Inference Box.lnk'))

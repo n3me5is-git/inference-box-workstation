@@ -13,7 +13,8 @@ from .security import principal_for, trusted_peer
 PATH = "/mcp/media"
 KINDS = {
     "speech": ("tts", "Synthesize or clone speech. Choose an installed voice or attach a reference WAV."),
-    "transcribe": ("stt", "Transcribe a WAV, optionally with timestamps or speaker diarization."),
+    "transcribe": ("stt", "Transcribe a WAV, with optional timing or diarization. Use operation=align with "
+                          "WhisperX to align an existing script without retranscribing."),
     "ocr": ("ocr", "Read a document image with an OCR model. Send image data inside native chat messages."),
     "embeddings": ("embeddings", "Embed text or supported inline media for semantic search."),
     "image": ("image", "Queue image generation, editing or reference-based generation."),
@@ -109,8 +110,14 @@ def examples_for(model, kind, capabilities):
         return [{"model": model, "operation": "chat", "parameters": {"messages": [{"role": "user",
                  "content": [{"type": "text", "text": "Trascrivi la pagina"}, image]}]}}]
     if kind == "stt":
-        return [{"model": model, "parameters": {"language": "it", "response_format": "verbose_json"},
-                 "attachments": {"audio": wav}}]
+        params = {"language": "it", "response_format": "verbose_json"}
+        if "char" in capabilities.get("timestamp_granularities", []):
+            params["timestamp_granularities"] = ["word", "segment", "char"]
+        rows = [{"model": model, "parameters": params, "attachments": {"audio": wav}}]
+        if "align" in capabilities["operations"]:
+            rows.append({"model": model, "operation": "align", "parameters": {
+                "language": "it", "text": "Testo pronunciato nella registrazione."}, "attachments": {"audio": wav}})
+        return rows
     if kind == "tts":
         args = {"input": "Questa è una prova in italiano.", "language": "it"}
         if voice := capabilities.get("default_voice"):

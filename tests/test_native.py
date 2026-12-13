@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from fastapi import HTTPException, Response
+from fastapi.responses import JSONResponse
 
 from box import native
 from box.api import CHAT
@@ -109,6 +110,30 @@ def test_whisperx_character_alignment_is_discoverable_and_forwarded(local, clip,
     profile, _ = local.config.resolve(body["model"])
     assert native.describe(local.config, profile)["alignment_languages"] == ["it", "en"]
     assert native.REALTIME not in next(model for model in api.catalog(principal) if model["id"] == body["model"])["endpoints"]
+
+
+def test_parakeet_character_alignment_keeps_transcript_and_diarization(local, clip, monkeypatch):
+    api = local.api
+    principal = Principal("limited", ("parakeet-v3-cpu",), (native.NATIVE,), "exact")
+    word = {"word": "Ciao!", "start": .01, "end": .1, "speaker": "speaker_0"}
+    char = {"char": "C", "start": .01, "end": .02}
+    monkeypatch.setattr(local.config, "available", lambda _: True)
+    monkeypatch.setattr(api, "relay", AsyncMock(side_effect=[
+        JSONResponse({"text": "Ciao!", "language": "it", "words": [word]}),
+        JSONResponse({"characters": [char], "language": "it"}),
+    ]))
+    payload = {"model": "parakeet-v3-cpu", "attachments": {"audio": clip}, "parameters": {
+        "language": "it", "diarization": True, "timestamp_granularities": ["char", "segment"],
+    }}
+    response = json.loads(asyncio.run(api.native_inference(payload, principal)).body)
+    assert response["text"] == "Ciao!" and response["words"] == [word] and response["characters"] == [char]
+    assert response["alignment"]["method"] == "wav2vec2-ctc" and len(response["segments"]) == 1
+    first, second = api.relay.await_args_list
+    assert ("timestamp_granularities[]", "char") not in first.kwargs["multipart"][1]
+    assert ("diarization", "true") in first.kwargs["multipart"][1]
+    assert second.args[0].command[-1] == "--alignment-only"
+    assert not any(path.endswith("/model.bin") for path in second.args[0].assets)
+    assert second.args[1:3] == ("cpu", "/align") and second.kwargs["allow_disabled"]
 
 
 def test_raw_ocr_forwards_prism_options_without_accepting_remote_assets(local, monkeypatch):

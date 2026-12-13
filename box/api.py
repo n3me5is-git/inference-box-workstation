@@ -45,7 +45,7 @@ PLAYGROUND = prisma.ROOT
 CONTEXT = "/v1/context"
 ENDPOINTS = {CHAT, COMPLETION, RESPONSES, EMBEDDINGS, SYSTEM_ONE, TRANSCRIBE, SPEECH, IMAGES, IMAGE_EDITS,
              IMAGE_QUEUE, MUSIC_QUEUE, SEARCH, MCP, MCP_DDG, MCP_FETCH, PLAYGROUND, CONTEXT,
-             native.NATIVE, native.REALTIME, native.DIARIZE, media_mcp.PATH, ffmpeg_bridge.PATH, ffmpeg_jobs.JOBS,
+             native.NATIVE, native.REALTIME, native.DIARIZE, native.ALIGN, media_mcp.PATH, ffmpeg_bridge.PATH, ffmpeg_jobs.JOBS,
              expert_profiles.PATH, audio_separation.PATH}
 CHAT_FIELDS = {"messages", "prompt", "stream", "stream_options", "max_tokens", "max_completion_tokens",
                "temperature", "top_p", "top_k", "min_p", "stop", "seed", "n", "frequency_penalty",
@@ -825,6 +825,7 @@ class API:
                      and (path != IMAGE_EDITS or native.image_limits(profile).edit_modes)
                      if principal.permits(path, profile.id, selector=name) and
                      (path != native.DIARIZE or "--diar-model" in profile.command) and
+                     (path != native.ALIGN or profile.adapter == "whisperx") and
                      (path != native.REALTIME or profile.adapter != "whisperx") and
                      (path != PLAYGROUND or (self.config.settings.prisma_playground and prisma.supports(profile)))]
             if not paths:
@@ -963,6 +964,56 @@ class API:
         return await self.relay(backend, mode, route, data=data, stream=stream or False,
                                 label=label, attachments=files, engine_route=True, principal=principal)
 
+    async def align_audio(self, profile, mode, principal, files, fields, label):
+        if profile.adapter != "whisperx" or (aligner := native.alignment_worker(self.config)) is None:
+            raise HTTPException(404, "Alignment is unavailable for this model")
+        return await self.relay(aligner, mode, "/align", multipart=(files, fields), label=label,
+                                engine_route=True, principal=principal, allow_disabled=True)
+
+    async def transcribe_audio(self, profile, mode, principal, files, fields, label, *, engine_route=False):
+        if profile.id != "parakeet-v3" or ("timestamp_granularities[]", "char") not in fields:
+            return await self.relay(profile, mode, TRANSCRIBE, multipart=(files, fields),
+                                    label=label, engine_route=engine_route, principal=principal)
+        aligner = native.alignment_worker(self.config)
+        if aligner is None:
+            raise HTTPException(503, "Install the local character alignment runtime and models")
+        requested = dict(fields)
+        if requested.get("response_format", "json") not in {"json", "verbose_json"}:
+            raise HTTPException(400, "Character timestamps require a JSON response")
+        specified = requested.get("language", "").lower().split("-")[0]
+        if specified and specified not in {"it", "en", "auto"}:
+            raise HTTPException(422, "Character alignment is available in Italian and English")
+        upstream = [(key, value) for key, value in fields
+                    if key not in {"response_format", "timestamp_granularities[]"}]
+        upstream += [("response_format", "verbose_json"), ("timestamp_granularities[]", "word")]
+        response = await self.relay(profile, mode, TRANSCRIBE, multipart=(files, upstream),
+                                    label=label, engine_route=engine_route, principal=principal)
+        if response.status_code != 200:
+            return response
+        payload = json.loads(response.body)
+        detected = str(payload.get("language") or specified).lower().split("-")[0]
+        if detected not in {"it", "en"}:
+            raise HTTPException(422, "Choose Italian or English for character alignment")
+        segments = native.parakeet_alignment_segments(payload)
+        if not segments and payload.get("text", "").strip():
+            raise HTTPException(502, "Parakeet returned a transcript without time boundaries")
+        if segments:
+            audio = files["file"][1]
+            if hasattr(audio, "seek"):
+                audio.seek(0)
+            form = [("language", detected), ("segments_json", json.dumps(segments, ensure_ascii=False))]
+            aligned = await self.relay(aligner, mode, "/align", multipart=(files, form), label=label + "/alignment",
+                                       engine_route=True, principal=principal, allow_disabled=True)
+            if aligned.status_code != 200:
+                return aligned
+            payload["characters"] = json.loads(aligned.body)["characters"]
+        else:
+            payload["characters"] = []
+        if ("timestamp_granularities[]", "segment") in fields and "segments" not in payload:
+            payload["segments"] = segments
+        payload["alignment"] = {"method": "wav2vec2-ctc", "language": detected, "applied": bool(segments)}
+        return JSONResponse(payload, headers={"Cache-Control": "no-store"})
+
     async def native_inference(self, body, principal, *, endpoint=native.NATIVE,
                                kinds=("llm", "ocr", "tts", "stt", "image", "music", "embeddings", "audio-separation")):
         if set(body) - {"model", "device", "context_length", "operation", "parameters", "attachments"}:
@@ -989,12 +1040,16 @@ class API:
             if set(attachments) != {"audio"}:
                 raise HTTPException(400, "Supply the WAV as attachments.audio")
             data = native.wav_bytes(attachments["audio"], self.config.settings.request_limit_mib * 2**20)
+            files = {"file": ("sample.wav", data, "audio/wav")}
+            if operation == "align":
+                return await self.align_audio(profile, mode, principal, files, native.align_fields(params), endpoint)
             diarize = operation == "diarize"
             fields = native.stt_fields(params, diarize=diarize, profile=profile)
             if not diarize and profile.upstream_model:
                 fields.append(("model", profile.upstream_model))
-            return await self.relay(profile, mode, native.DIARIZE if diarize else TRANSCRIBE,
-                                    multipart=({"file": ("sample.wav", data, "audio/wav")}, fields),
+            if not diarize:
+                return await self.transcribe_audio(profile, mode, principal, files, fields, endpoint, engine_route=True)
+            return await self.relay(profile, mode, native.DIARIZE, multipart=(files, fields),
                                     label=endpoint, engine_route=True, principal=principal)
         if profile.kind in {"image", "music"}:
             files, controls = {}, {}
@@ -1189,6 +1244,7 @@ class API:
 
         @app.post(TRANSCRIBE)
         @app.post(native.DIARIZE)
+        @app.post(native.ALIGN)
         async def transcription(request: Request):
             principal = self.principal(request)
             route = request.url.path
@@ -1199,20 +1255,34 @@ class API:
                 if not isinstance(file, UploadFile):
                     raise HTTPException(400, "Attach an audio file")
                 params = dict(form)
-                params["timestamp_granularities[]"] = form.getlist("timestamp_granularities[]")
+                params["timestamp_granularities[]"] = (
+                    form.getlist("timestamp_granularities[]") or form.getlist("timestamp_granularities"))
+                params.pop("timestamp_granularities", None)
+                if route == native.ALIGN:
+                    params.setdefault("model", "whisperx-large-v3")
                 profile, mode = self.model(params, principal, route, ("stt",))
+                filename = re.split(r"[/\\]", file.filename or "audio.wav")[-1][:200]
+                files = {"file": (filename, file.file, file.content_type or "application/octet-stream")}
+                if route == native.ALIGN:
+                    alignment = {key: form[key] for key in ("language", "text", "segments") if key in form}
+                    if "segments" in alignment:
+                        try:
+                            alignment["segments"] = json.loads(alignment["segments"])
+                        except (TypeError, ValueError) as error:
+                            raise HTTPException(400, "Segments must be a JSON array") from error
+                    return await self.align_audio(profile, mode, principal, files, native.align_fields(alignment), route)
                 diarize = route == native.DIARIZE
                 if diarize and "--diar-model" not in profile.command:
                     raise HTTPException(400, "This installation uses Parakeet for diarization")
-                filename = re.split(r"[/\\]", file.filename or "audio.wav")[-1][:200]
                 fields = native.stt_fields(params, diarize=diarize, strict=False, profile=profile)
                 if (not diarize and profile.id == "parakeet-v3" and form.get("response_format") == "verbose_json"
                         and "diarization" not in form):
                     fields.append(("diarization", "true"))
                 if not diarize and profile.upstream_model:
                     fields.append(("model", profile.upstream_model))
-                files = {"file": (filename, file.file, file.content_type or "application/octet-stream")}
-                return await self.relay(profile, mode, route, multipart=(files, fields), engine_route=diarize, principal=principal)
+                if not diarize:
+                    return await self.transcribe_audio(profile, mode, principal, files, fields, route)
+                return await self.relay(profile, mode, route, multipart=(files, fields), engine_route=True, principal=principal)
 
         @app.websocket(native.REALTIME)
         async def stt_realtime(websocket: WebSocket):
@@ -1489,7 +1559,8 @@ class API:
 def model_routes(kind):
     return {
         "llm": (CHAT, COMPLETION, RESPONSES, PLAYGROUND), "ocr": (CHAT, RESPONSES, PLAYGROUND),
-        "embeddings": (EMBEDDINGS,), "decision": (SYSTEM_ONE,), "stt": (TRANSCRIBE, native.DIARIZE, native.REALTIME), "tts": (SPEECH,),
+        "embeddings": (EMBEDDINGS,), "decision": (SYSTEM_ONE,),
+        "stt": (TRANSCRIBE, native.DIARIZE, native.ALIGN, native.REALTIME), "tts": (SPEECH,),
         "image": (IMAGES, IMAGE_EDITS, IMAGE_QUEUE), "music": (MUSIC_QUEUE,),
         "audio-separation": (audio_separation.PATH,),
     }.get(kind, ())

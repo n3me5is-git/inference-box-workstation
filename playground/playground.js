@@ -528,10 +528,13 @@ async function execute(run) {
   if (action === "transcription") {
     if (!files.length) throw new Error("Allega il file audio da trascrivere.");
     const diarize = media?.operation === "diarize";
+    const align = media?.operation === "align";
     const wav = /\.(wav|wave)$/i.test(files[0].name) || /^audio\/(x-)?wav$/i.test(files[0].type);
     const {mode, ...controls} = params;
     const language = byId("language").value;
-    const options = diarize ? (mode ? {mode} : {}) : {
+    const options = align ? {language: language || "it", ...Object.fromEntries(
+      Object.entries(controls).filter(([key]) => ["text", "segments"].includes(key))
+    )} : diarize ? (mode ? {mode} : {}) : {
       ...(language ? {language} : {}), response_format: "verbose_json",
       ...(model.startsWith("parakeet-v3") ? {diarization: byId("diar").checked} : {}), ...controls
     };
@@ -539,11 +542,12 @@ async function execute(run) {
     else if (options.timestamp_granularities === "all") options.timestamp_granularities = ["word", "segment", "char"];
     else if (typeof options.timestamp_granularities === "string") options.timestamp_granularities = [options.timestamp_granularities];
     let response;
-    const compatible = diarize ? "/v1/audio/diarizations" : "/v1/audio/transcriptions";
+    const compatible = align ? "/v1/audio/alignments" :
+      diarize ? "/v1/audio/diarizations" : "/v1/audio/transcriptions";
     if (media && (wav || !availableModel()?.endpoints?.includes(compatible))) {
       if (!wav) throw new Error("Per questa operazione con la chiave corrente, carica un file WAV.");
       if (files[0].size > 22 * 1024 * 1024) throw new Error("Il WAV inline supera 22 MiB.");
-      response = await run.send(nativeRoute, nativeBody(diarize ? "diarize" : "transcribe", options,
+      response = await run.send(nativeRoute, nativeBody(align ? "align" : diarize ? "diarize" : "transcribe", options,
         {audio: await window.inferenceMedia.readFile(files[0])}));
     } else {
       const form = new FormData();
