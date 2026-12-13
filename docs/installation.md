@@ -26,7 +26,7 @@ $setup = '.\deploy\Manage-InferenceBox.ps1'
 & $setup -Mode Prepare -List
 & $setup -Mode Prepare -Root $root -Models bonsai-9b,embeddinggemma-2 -Components ffmpeg -Plan
 & $setup -Mode Prepare -Root $root -Models bonsai-9b,embeddinggemma-2 -Components ffmpeg
-& $setup -Mode Install -Root $root -Release v0.1.0-preview.58 -Models bonsai-9b,embeddinggemma-2 -Components ffmpeg
+& $setup -Mode Install -Root $root -Release v0.1.0-preview.59 -Models bonsai-9b,embeddinggemma-2 -Components ffmpeg
 
 # Installazione gestita già presente. Chiudere prima l’app dalla tray.
 & $setup -Mode Update -Root $root -Models parakeet-v3 -DisableModels embeddinggemma-2 -Plan
@@ -41,7 +41,9 @@ $setup = '.\deploy\Manage-InferenceBox.ps1'
 
 Il catalogo distingue profili riproducibili, parziali e manuali. Per Qwen4 lo script scarica Strata Pascal, shard, tokenizer e proiettore. Il trunk e il pack vengono generati sul disco veloce e il ranking predefinito proviene da [resources/strata](../resources/strata). La schermata del piano distingue la conversione locale dai download. Durante la prima conversione serve spazio aggiuntivo per conservare shard e trunk.
 
-Per i profili parziali il wizard scarica le risorse con fonte verificata. Segnala esplicitamente le altre, per esempio il runtime immagine DP4A esatto. HOT-Step richiede anche il suo indice `Models/Music/runtime-index` e System One i GGUF causali OpenJEV. I percorsi etichettati come `assets` e le fonti pubbliche sono nei [profili](../profiles/workstation.json) e nell'[inventario delle provenienze](../deploy/workstation-sources.json).
+Il wizard scarica anche i due binari immagine DP4A usati nella configurazione di riferimento e i modelli immagine con gli asset verificati. Per HOT-Step scarica la release CUDA 12.8, i runtime CUDA e i pacchetti ACE-Step, Stable Audio o MiniMax selezionati. Crea gli hard link nell’indice del motore così che ogni peso occupi spazio una sola volta.
+
+La variante FLUX.2 Klein resta parziale per il GGUF Q4_K_M esatto. System One richiede ancora i GGUF causali OpenJEV. I percorsi attesi e i link di provenienza sono nei [profili](../profiles/workstation.json) e nell’[inventario](../deploy/workstation-sources.json).
 
 ## Layout su un solo disco o su più dischi
 
@@ -55,7 +57,7 @@ Per i profili parziali il wizard scarica le risorse con fonte verificata. Segnal
 
 ```powershell
 & $setup -Mode Install -Root 'C:\Inference Box' -DataRoot 'D:\Inference Box Data' `
-    -FastRoot 'C:\Inference Box' -Release v0.1.0-preview.58 -Models bonsai-9b -Plan
+    -FastRoot 'C:\Inference Box' -Release v0.1.0-preview.59 -Models bonsai-9b -Plan
 ```
 
 Rimuovi `-Plan` quando hai verificato il piano e puoi scrivere nelle radici scelte. Se `-DataRoot` e `-FastRoot` mancano, entrambi coincidono con `-Root`. Le junction sono collegamenti a directory NTFS, quindi i file hanno una sola copia fisica e i profili continuano a usare percorsi relativi alla radice logica. I percorsi di esempio sotto la radice di C possono richiedere permessi di scrittura espliciti. Imposta `-FastRoot` a una directory su SSD NVMe per i Qwen4 con streaming dal disco, anche se la radice dati è su un disco più lento. Il proiettore condiviso tra Unsloth e AtomicChat rimane sul volume veloce.

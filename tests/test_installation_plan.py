@@ -31,7 +31,7 @@ def test_installation_catalog_covers_bundled_models():
     for recipe in catalog["models"].values():
         assert set(recipe["engines"]) <= set(catalog["engines"])
         assert set(recipe["bundles"]) <= set(catalog["bundles"])
-        assert recipe["bundles"] or recipe.get("script") or recipe.get("manual")
+        assert recipe["bundles"] or recipe.get("script") or recipe.get("downloads") or recipe.get("manual")
         for resource in recipe.get("resources", ()):
             binary = (SOURCE / "resources" / resource["file"]).read_bytes()
             assert hashlib.sha256(binary).hexdigest() == resource["sha256"]

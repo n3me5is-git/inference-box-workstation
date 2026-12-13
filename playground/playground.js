@@ -544,7 +544,7 @@ async function execute(run) {
     let response;
     const compatible = align ? "/v1/audio/alignments" :
       diarize ? "/v1/audio/diarizations" : "/v1/audio/transcriptions";
-    if (media && (wav || !availableModel()?.endpoints?.includes(compatible))) {
+    if (media && !availableModel()?.endpoints?.includes(compatible)) {
       if (!wav) throw new Error("Per questa operazione con la chiave corrente, carica un file WAV.");
       if (files[0].size > 22 * 1024 * 1024) throw new Error("Il WAV inline supera 22 MiB.");
       response = await run.send(nativeRoute, nativeBody(align ? "align" : diarize ? "diarize" : "transcribe", options,

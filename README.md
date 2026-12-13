@@ -17,8 +17,8 @@ Usa PowerShell 7.2 o successivo da una copia dei sorgenti della release. Scegli 
 ```powershell
 $root = Join-Path $env:LOCALAPPDATA 'Inference Box'
 .\deploy\Manage-InferenceBox.ps1 -Mode Prepare -List
-.\deploy\Manage-InferenceBox.ps1 -Mode Install -Root $root -Release v0.1.0-preview.58 -Models bonsai-9b,qwen3-embedding -Plan
-.\deploy\Manage-InferenceBox.ps1 -Mode Install -Root $root -Release v0.1.0-preview.58 -Models bonsai-9b,qwen3-embedding
+.\deploy\Manage-InferenceBox.ps1 -Mode Install -Root $root -Release v0.1.0-preview.59 -Models bonsai-9b,qwen3-embedding -Plan
+.\deploy\Manage-InferenceBox.ps1 -Mode Install -Root $root -Release v0.1.0-preview.59 -Models bonsai-9b,qwen3-embedding
 ```
 
 Apri **Inference Box.lnk** nella cartella scelta. Con i valori iniziali la console è su `http://127.0.0.1:8781` e l’API su `http://127.0.0.1:8780`. La console usa inizialmente `admin` / `admin` da loopback. Imposta una password personale prima di abilitarla in LAN.

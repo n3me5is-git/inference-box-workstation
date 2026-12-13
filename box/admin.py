@@ -16,7 +16,7 @@ from .api import CHAT, ENDPOINTS, json_object, limited_body
 from .addresses import LAN, listener_addresses
 from .config import PACKAGE_ROOT
 from .security import Principal, issue_key, local_host, public_key, replace_key_token, reveal_key
-from playground.launcher import FFMPEG_ASSET, FFMPEG_CHUNK, allows
+from playground.launcher import AUDIO_UPLOAD_ROUTES, FFMPEG_ASSET, FFMPEG_CHUNK, allows
 
 PUBLIC = PACKAGE_ROOT / "ui"
 PLAYGROUND_UI = PACKAGE_ROOT / "playground"
@@ -126,7 +126,7 @@ def admin_app(runtime):
         if FFMPEG_ASSET.fullmatch(route):
             return PlaygroundAsset(admin_api, route)
         limit = 8_000_000 if FFMPEG_CHUNK.fullmatch(route) else config.settings.request_limit_mib * 2**20
-        body = await limited_body(request, limit)
+        body = request.stream() if route in AUDIO_UPLOAD_ROUTES else await limited_body(request, limit)
 
         headers = {}
         for name in ("Content-Type", "X-Inference-Request-ID"):

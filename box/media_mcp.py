@@ -13,7 +13,7 @@ from .security import principal_for, trusted_peer
 PATH = "/mcp/media"
 KINDS = {
     "speech": ("tts", "Synthesize or clone speech. Choose an installed voice or attach a reference WAV."),
-    "transcribe": ("stt", "Transcribe a WAV, with optional timing or diarization. Use operation=align with "
+    "transcribe": ("stt", "Transcribe audio, with optional timing or diarization. Use operation=align with "
                           "WhisperX to align an existing script without retranscribing."),
     "ocr": ("ocr", "Read a document image with an OCR model. Send image data inside native chat messages."),
     "embeddings": ("embeddings", "Embed text or supported inline media for semantic search."),

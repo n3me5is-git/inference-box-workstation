@@ -58,9 +58,35 @@ def test_playground_request_status_bridge_is_read_only():
     assert not allows("/v1/native/models/zonos3-mini-gpu", "POST")
     assert not allows("/v1/native/models/../credentials", "GET")
     assert allows("/v1/native/inference", "POST")
+    assert allows("/v1/audio/alignments", "POST")
+    assert not allows("/v1/audio/alignments", "GET")
     assert not allows("/v1/native/inference", "GET")
     assert allows("/v1/audio/voices?model=zonos3-mini-gpu", "GET")
     assert not allows("/v1/audio/voices?model=zonos3-mini&path=anything", "GET")
     assert "/markdown-it.js" in FILES
     for path in ("/help.js", "/help.css"):
         assert (launcher.STATIC / FILES[path][0]).is_file()
+
+
+def test_playground_audio_upload_preserves_length_without_buffering(monkeypatch):
+    seen = []
+
+    class Response(io.BytesIO):
+        code = 200
+        headers = {"Content-Type": "application/json"}
+
+    def upstream(request, **_kwargs):
+        seen.append((request.get_header("Content-length"), list(request.data)))
+        return Response(b'{}')
+
+    monkeypatch.setattr(launcher.DIRECT, "open", upstream)
+    handler = launcher.Handler.__new__(launcher.Handler)
+    handler.headers = {
+        "X-Playground-Target": "http://192.168.10.10:8780",
+        "Content-Length": "65537",
+        "Content-Type": "multipart/form-data; boundary=example",
+    }
+    handler.rfile = io.BytesIO(b"a" * 65537)
+    handler.reply = lambda status, _body, _mime: seen.append(status)
+    handler.forward("POST", "/v1/audio/alignments")
+    assert seen == [("65537", [b"a" * 65536, b"a"]), 200]

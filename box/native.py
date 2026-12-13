@@ -110,6 +110,21 @@ def wav_bytes(value, limit):
     return data
 
 
+def stt_attachment(profile, value, limit):
+    if profile.adapter != "whisperx":
+        return "sample.wav", wav_bytes(value, limit), "audio/wav"
+    data = inline_bytes(value, "Audio", limit)
+    if data.startswith((b"RIFF", b"RF64")) and data[8:12] == b"WAVE":
+        return "sample.wav", data, "audio/wav"
+    if data.startswith(b"fLaC"):
+        return "sample.flac", data, "audio/flac"
+    if data.startswith(b"OggS"):
+        return "sample.ogg", data, "audio/ogg"
+    if data.startswith(b"ID3") or (len(data) > 2 and data[0] == 255 and data[1] & 224 == 224):
+        return "sample.mp3", data, "audio/mpeg"
+    raise HTTPException(415, "Attach WAV, MP3, FLAC or Ogg audio")
+
+
 def audio_spec(config, profile):
     for entry in (profile.engine_config or {}).get("models", []):
         if entry.get("id") != profile.upstream_model:

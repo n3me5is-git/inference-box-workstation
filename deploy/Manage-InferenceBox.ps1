@@ -299,10 +299,24 @@ try {
         }
         $sources[$destination] = @($sources[$destination] + $references)
     }
-    foreach ($destination in $sources.Keys) {
-        Set-Content -LiteralPath (Join-Path $destination 'SOURCE.txt') -Value $sources[$destination] -Encoding utf8
-    }
+    $staticDownloads = @{}
     foreach ($id in $wanted) {
+        foreach ($asset in $catalog.models[$id].downloads) {
+            $sourceRoot = if ($asset.root -eq 'Engines') { 'Engines' } else { 'Models' }
+            $target = Get-RelativePath (Join-Path $Root $sourceRoot) $asset.to
+            if ($staticDownloads[$target] -eq $asset.sha256) { continue }
+            Get-VerifiedFile $asset.url $target $asset.sha256 $asset.size
+            $staticDownloads[$target] = $asset.sha256
+            $directory = Split-Path -Parent $target
+            $sources[$directory] = @($sources[$directory] + $asset.url + "SHA-256 $($asset.sha256)")
+            if ($asset.index) {
+                $index = Get-RelativePath (Join-Path $Root 'Models/Music/runtime-index') $asset.index
+                New-Folder (Split-Path -Parent $index)
+                if (!(Test-Path -LiteralPath $index -PathType Leaf)) {
+                    New-Item -ItemType HardLink -Path $index -Target $target | Out-Null
+                }
+            }
+        }
         foreach ($resource in $catalog.models[$id].resources) {
             $source = Get-RelativePath (Join-Path (Split-Path -Parent $PSScriptRoot) 'resources') $resource.file
             if ((Get-FileHash -LiteralPath $source).Hash -ine $resource.sha256) { throw "Resource hash mismatch for $id." }
@@ -312,6 +326,9 @@ try {
                 Copy-Item -LiteralPath $source -Destination $destination
             }
         }
+    }
+    foreach ($directory in $sources.Keys) {
+        Set-Content -LiteralPath (Join-Path $directory 'SOURCE.txt') -Value $sources[$directory] -Encoding utf8
     }
     $strata = @($wanted | Where-Object { $catalog.models[$_].script -eq 'strata' })
     Initialize-StrataPacks $strata $scratch

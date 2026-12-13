@@ -1038,9 +1038,9 @@ class API:
             return JSONResponse(job.public(), status_code=202)
         if profile.kind == "stt":
             if set(attachments) != {"audio"}:
-                raise HTTPException(400, "Supply the WAV as attachments.audio")
-            data = native.wav_bytes(attachments["audio"], self.config.settings.request_limit_mib * 2**20)
-            files = {"file": ("sample.wav", data, "audio/wav")}
+                raise HTTPException(400, "Supply the audio as attachments.audio")
+            files = {"file": native.stt_attachment(profile, attachments["audio"],
+                                                   self.config.settings.request_limit_mib * 2**20)}
             if operation == "align":
                 return await self.align_audio(profile, mode, principal, files, native.align_fields(params), endpoint)
             diarize = operation == "diarize"

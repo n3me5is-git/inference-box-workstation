@@ -102,6 +102,40 @@
           "up": 1
         }
       ]
+    },
+    "sd-pascal": {
+      "path": "StableDiffusionCPP",
+      "verify": [
+        "runtime/sd-cli_DP4a_AVX2.exe",
+        "runtime/sd-server_DP4a_AVX2.exe"
+      ],
+      "packages": [
+        {
+          "url": "https://raw.githubusercontent.com/TaggerBook/sd-cpp-pascal-dp4a/96d509ac4bd2f9409eecc5ca22f9e7b40c169631/bin/sd-cli_DP4a_AVX2.exe",
+          "sha256": "3b65194505ae297a321d3fe853939ef154ca5a8ec4c6ed7a96f117eff2fc9f2b",
+          "file": "runtime/sd-cli_DP4a_AVX2.exe"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/TaggerBook/sd-cpp-pascal-dp4a/96d509ac4bd2f9409eecc5ca22f9e7b40c169631/bin/sd-server_DP4a_AVX2.exe",
+          "sha256": "ab7dd4d983e0b31bd0f333b6bd4cb479a231db07418d031a3bd83578938ced5c",
+          "file": "runtime/sd-server_DP4a_AVX2.exe"
+        }
+      ]
+    },
+    "hotstep": {
+      "path": "HOTStep",
+      "verify": [
+        "runtime/ace-server.exe"
+      ],
+      "packages": [
+        {
+          "url": "https://github.com/scragnog/HOT-Step-CPP/releases/download/v1.6.0/HOT-Step-CPP-v1.6.0-win-x64-cuda12.8.zip",
+          "sha256": "295bf806ea881ae04ea267c94ed5041e883cc359304c187c2b1d45b83046f3f1",
+          "entry": "ace-server.exe",
+          "to": "runtime",
+          "up": 0
+        }
+      ]
     }
   },
   "models": {
@@ -241,70 +275,247 @@
       ]
     },
     "z-image-turbo": {
-      "engines": [],
+      "engines": [
+        "sd-pascal"
+      ],
       "bundles": [
         "z-image-unet",
         "z-image-vae",
         "shared-qwen-encoder"
-      ],
-      "manual": "Install the exact Stable Diffusion.cpp Pascal DP4A runtime registered in workstation-sources.json."
+      ]
     },
     "z-image-turbo-dp4a": {
-      "engines": [],
+      "engines": [
+        "sd-pascal"
+      ],
       "bundles": [
         "z-image-unet",
         "z-image-vae",
         "shared-qwen-encoder"
-      ],
-      "manual": "Install the exact Stable Diffusion.cpp Pascal DP4A runtime registered in workstation-sources.json."
+      ]
     },
     "z-image-solordz-v2": {
-      "engines": [],
+      "engines": [
+        "sd-pascal"
+      ],
       "bundles": [
         "solordz",
         "z-image-vae"
-      ],
-      "manual": "Install the exact Stable Diffusion.cpp Pascal DP4A runtime registered in workstation-sources.json."
+      ]
     },
     "qwen-image-turbo": {
-      "engines": [],
+      "engines": [
+        "sd-pascal"
+      ],
       "bundles": [
         "qwen-image-turbo",
         "qwen-image-companions"
-      ],
-      "manual": "Install the exact Stable Diffusion.cpp Pascal DP4A runtime registered in workstation-sources.json."
+      ]
     },
     "qwen-image-chatrlabs": {
-      "engines": [],
+      "engines": [
+        "sd-pascal"
+      ],
       "bundles": [
         "chatr-image",
         "chatr-image-lora",
         "qwen-image-companions"
-      ],
-      "manual": "Install the exact Stable Diffusion.cpp Pascal DP4A runtime registered in workstation-sources.json."
+      ]
     },
     "flux2-klein": {
-      "engines": [],
+      "engines": [
+        "sd-pascal"
+      ],
       "bundles": [
         "flux-vae",
         "shared-qwen-encoder"
       ],
-      "manual": "Install the exact Stable Diffusion.cpp Pascal DP4A runtime registered in workstation-sources.json. Also provide the FLUX.2 Klein Q4_K_M generator."
+      "manual": "Provide the exact FLUX.2 Klein Q4_K_M generator used by this profile."
     },
     "ace-step-1.5": {
-      "engines": [],
+      "engines": [
+        "hotstep"
+      ],
       "bundles": [],
-      "manual": "Prepare HOT-Step and the corresponding public checkpoint package, plus its shared index and ancillary assets."
+      "downloads": [
+        {
+          "url": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/666ac70204440867d8c01ba4b119cc79c95b370a/acestep-v15-turbo-Q4_K_M.gguf",
+          "sha256": "55b4d8514850f3d0f82536f37e99673aaf48df802b5ae5b153eea32a2e2daa5e",
+          "size": 1445710272,
+          "to": "Music/ace-step/acestep-v15-turbo-Q4_K_M.gguf",
+          "index": "acestep-v15-turbo-Q4_K_M.gguf"
+        },
+        {
+          "url": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/666ac70204440867d8c01ba4b119cc79c95b370a/acestep-5Hz-lm-1.7B-Q8_0.gguf",
+          "sha256": "726f99a82f050b32ebc5c5e36acaa9d7acd06bfe5e579a62b00e0d0d6d0b7ec6",
+          "size": 1975837568,
+          "to": "Music/ace-step/acestep-5Hz-lm-1.7B-Q8_0.gguf",
+          "index": "acestep-5Hz-lm-1.7B-Q8_0.gguf"
+        },
+        {
+          "url": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/666ac70204440867d8c01ba4b119cc79c95b370a/Qwen3-Embedding-0.6B-Q8_0.gguf",
+          "sha256": "972f23255e46adfe744a0eb9a0039f3c63988f65753b0968d776e8b27168c321",
+          "size": 784144960,
+          "to": "Music/ace-step/Qwen3-Embedding-0.6B-Q8_0.gguf",
+          "index": "Qwen3-Embedding-0.6B-Q8_0.gguf"
+        },
+        {
+          "url": "https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/666ac70204440867d8c01ba4b119cc79c95b370a/vae-BF16.gguf",
+          "sha256": "0599862ac5d15cd308e1d2e368373aea6c02e25ebd1737ad4a4562a0901b0ef8",
+          "size": 337420928,
+          "to": "Music/ace-step/vae-BF16.gguf",
+          "index": "vae-BF16.gguf"
+        },
+        {
+          "url": "https://huggingface.co/scragnog/HOT-Step-CPP-SuperSep/resolve/440487b8300dcd61453cc52ec244a38150b03456/runtime/cuda12/cublas64_12.dll",
+          "sha256": "0a60a7ecbf906f7f3842826fecaf412f1587ff6269729339245a1ec224364161",
+          "size": 113712640,
+          "root": "Engines",
+          "to": "HOTStep/cuda/cublas64_12.dll"
+        },
+        {
+          "url": "https://huggingface.co/scragnog/HOT-Step-CPP-SuperSep/resolve/440487b8300dcd61453cc52ec244a38150b03456/runtime/cuda12/cublasLt64_12.dll",
+          "sha256": "a21ddfc1c9cd090ab07d2c6aad235aa4f15fe60fe896d5db28adf7a279c09ef3",
+          "size": 692441600,
+          "root": "Engines",
+          "to": "HOTStep/cuda/cublasLt64_12.dll"
+        },
+        {
+          "url": "https://huggingface.co/scragnog/HOT-Step-CPP-SuperSep/resolve/440487b8300dcd61453cc52ec244a38150b03456/runtime/cuda12/cudart64_12.dll",
+          "sha256": "9d9b868955149875ac4ef43442aaaa8913d4a7b3e4d6dd60ee871626aa045768",
+          "size": 573952,
+          "root": "Engines",
+          "to": "HOTStep/cuda/cudart64_12.dll"
+        }
+      ]
     },
     "stable-audio-3": {
-      "engines": [],
+      "engines": [
+        "hotstep"
+      ],
       "bundles": [],
-      "manual": "Prepare HOT-Step and the corresponding public checkpoint package, plus its shared index and ancillary assets."
+      "downloads": [
+        {
+          "url": "https://huggingface.co/scragnog/HOT-Step-CPP-StableStep/resolve/22f23e05097301a50df2d4c1573514333069c8e0/sa3-dit-BF16.gguf",
+          "sha256": "550ecd0f7dd7b8bd30c3da8e6370e39393898fd1c9eace3e10714f5102e80492",
+          "size": 2908308288,
+          "to": "Music/stable-audio-3/sa3-dit-BF16.gguf",
+          "index": "sa3-dit-BF16.gguf"
+        },
+        {
+          "url": "https://huggingface.co/scragnog/HOT-Step-CPP-StableStep/resolve/22f23e05097301a50df2d4c1573514333069c8e0/sa3-same-enc-F16.gguf",
+          "sha256": "465257fdea87aa80a3fe77459e6130a6eeeb230e4249aea5854edb6ce63fc7a5",
+          "size": 852575904,
+          "to": "Music/stable-audio-3/sa3-same-enc-F16.gguf",
+          "index": "sa3-same-enc-F16.gguf"
+        },
+        {
+          "url": "https://huggingface.co/scragnog/HOT-Step-CPP-StableStep/resolve/22f23e05097301a50df2d4c1573514333069c8e0/sa3-same-dec-F16.gguf",
+          "sha256": "c9e6ec019d0aa834c575e839f331ddca90cc3e080a8fddfcfd57db058b308a69",
+          "size": 852574880,
+          "to": "Music/stable-audio-3/sa3-same-dec-F16.gguf",
+          "index": "sa3-same-dec-F16.gguf"
+        },
+        {
+          "url": "https://huggingface.co/scragnog/HOT-Step-CPP-StableStep/resolve/22f23e05097301a50df2d4c1573514333069c8e0/sa3-text-enc-BF16.gguf",
+          "sha256": "9945540fe3d89d3a2736c7125cf9e677775013607e7a53840a7f2deed055a3ef",
+          "size": 1183213792,
+          "to": "Music/stable-audio-3/sa3-text-enc-BF16.gguf",
+          "index": "sa3-text-enc-BF16.gguf"
+        },
+        {
+          "url": "https://huggingface.co/scragnog/HOT-Step-CPP-SuperSep/resolve/440487b8300dcd61453cc52ec244a38150b03456/runtime/cuda12/cublas64_12.dll",
+          "sha256": "0a60a7ecbf906f7f3842826fecaf412f1587ff6269729339245a1ec224364161",
+          "size": 113712640,
+          "root": "Engines",
+          "to": "HOTStep/cuda/cublas64_12.dll"
+        },
+        {
+          "url": "https://huggingface.co/scragnog/HOT-Step-CPP-SuperSep/resolve/440487b8300dcd61453cc52ec244a38150b03456/runtime/cuda12/cublasLt64_12.dll",
+          "sha256": "a21ddfc1c9cd090ab07d2c6aad235aa4f15fe60fe896d5db28adf7a279c09ef3",
+          "size": 692441600,
+          "root": "Engines",
+          "to": "HOTStep/cuda/cublasLt64_12.dll"
+        },
+        {
+          "url": "https://huggingface.co/scragnog/HOT-Step-CPP-SuperSep/resolve/440487b8300dcd61453cc52ec244a38150b03456/runtime/cuda12/cudart64_12.dll",
+          "sha256": "9d9b868955149875ac4ef43442aaaa8913d4a7b3e4d6dd60ee871626aa045768",
+          "size": 573952,
+          "root": "Engines",
+          "to": "HOTStep/cuda/cudart64_12.dll"
+        }
+      ]
     },
     "minimax-music-3": {
-      "engines": [],
+      "engines": [
+        "hotstep"
+      ],
       "bundles": [],
-      "manual": "Prepare HOT-Step and the corresponding public checkpoint package, plus its shared index and ancillary assets."
+      "downloads": [
+        {
+          "url": "https://huggingface.co/scragnog/MiniMax-Music3-GGUF/resolve/72e71a2db9823410921027cdeff3ed3d1da62d38/mm3-lm-Q4_K_M-imat.gguf",
+          "sha256": "e405cb0cb806e489b376786c099db8040861558bc10f8f3e74ba591b5976a9b0",
+          "size": 5512456672,
+          "to": "Music/minimax-music-3/mm3-lm-Q4_K_M-imat.gguf",
+          "index": "mm3/mm3-lm-Q4_K_M-imat.gguf"
+        },
+        {
+          "url": "https://huggingface.co/scragnog/MiniMax-Music3-GGUF/resolve/72e71a2db9823410921027cdeff3ed3d1da62d38/mm3-synth-Q4_K_M.gguf",
+          "sha256": "f3b2803fba5579dd144ff7a4d30d82017b6d1f77d9a8fa10667e6ffeb31cfef3",
+          "size": 2131105508,
+          "to": "Music/minimax-music-3/mm3-synth-Q4_K_M.gguf",
+          "index": "mm3/mm3-synth-Q4_K_M.gguf"
+        },
+        {
+          "url": "https://huggingface.co/scragnog/MiniMax-Music3-GGUF/resolve/72e71a2db9823410921027cdeff3ed3d1da62d38/mm3-cond-f16.gguf",
+          "sha256": "526a7682d5135ef46fa3e42de367ea3d411c8804c34796bc0c50822a3b4a2461",
+          "size": 50341120,
+          "to": "Music/minimax-music-3/mm3-cond-f16.gguf",
+          "index": "mm3/mm3-cond-f16.gguf"
+        },
+        {
+          "url": "https://huggingface.co/scragnog/MiniMax-Music3-GGUF/resolve/72e71a2db9823410921027cdeff3ed3d1da62d38/mm3-depth-q8_0.gguf",
+          "sha256": "125a95762fd539a784f91f6b344e8ca1f3ef10fb2dfe9936d16c0d5806192432",
+          "size": 686706592,
+          "to": "Music/minimax-music-3/mm3-depth-q8_0.gguf",
+          "index": "mm3/mm3-depth-q8_0.gguf"
+        },
+        {
+          "url": "https://huggingface.co/scragnog/MiniMax-Music3-GGUF/resolve/72e71a2db9823410921027cdeff3ed3d1da62d38/mm3-dit-Q4_K_M.gguf",
+          "sha256": "3e840a4345ccdc5d986de1e4c6e6b5a2fd0c8f7744345f1b62aae0d29d32942c",
+          "size": 1459291968,
+          "to": "Music/minimax-music-3/mm3-dit-Q4_K_M.gguf",
+          "index": "mm3/mm3-dit-Q4_K_M.gguf"
+        },
+        {
+          "url": "https://huggingface.co/scragnog/MiniMax-Music3-GGUF/resolve/72e71a2db9823410921027cdeff3ed3d1da62d38/mm3-voc-f16.gguf",
+          "sha256": "90e578bbbec4fb363b22af4c9203a246f09e18bc3261ca16805ebc2bebdbeb4c",
+          "size": 216638016,
+          "to": "Music/minimax-music-3/mm3-voc-f16.gguf",
+          "index": "mm3/mm3-voc-f16.gguf"
+        },
+        {
+          "url": "https://huggingface.co/scragnog/HOT-Step-CPP-SuperSep/resolve/440487b8300dcd61453cc52ec244a38150b03456/runtime/cuda12/cublas64_12.dll",
+          "sha256": "0a60a7ecbf906f7f3842826fecaf412f1587ff6269729339245a1ec224364161",
+          "size": 113712640,
+          "root": "Engines",
+          "to": "HOTStep/cuda/cublas64_12.dll"
+        },
+        {
+          "url": "https://huggingface.co/scragnog/HOT-Step-CPP-SuperSep/resolve/440487b8300dcd61453cc52ec244a38150b03456/runtime/cuda12/cublasLt64_12.dll",
+          "sha256": "a21ddfc1c9cd090ab07d2c6aad235aa4f15fe60fe896d5db28adf7a279c09ef3",
+          "size": 692441600,
+          "root": "Engines",
+          "to": "HOTStep/cuda/cublasLt64_12.dll"
+        },
+        {
+          "url": "https://huggingface.co/scragnog/HOT-Step-CPP-SuperSep/resolve/440487b8300dcd61453cc52ec244a38150b03456/runtime/cuda12/cudart64_12.dll",
+          "sha256": "9d9b868955149875ac4ef43442aaaa8913d4a7b3e4d6dd60ee871626aa045768",
+          "size": 573952,
+          "root": "Engines",
+          "to": "HOTStep/cuda/cudart64_12.dll"
+        }
+      ]
     },
     "roformer-hyperace-v2": {
       "engines": [

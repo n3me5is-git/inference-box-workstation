@@ -16,12 +16,14 @@ from pathlib import Path
 ORIGIN = "http://127.0.0.1:8783"
 APP = b'{"app":"inference-box-playground"}'
 LIMIT = 48 * 2**20
+AUDIO_UPLOAD_ROUTES = {
+    "/v1/audio/transcriptions", "/v1/audio/diarizations", "/v1/audio/alignments",
+}
 ROUTES = {
     "/v1/catalog": {"GET"},
     "/v1/chat/completions": {"POST"},
     "/v1/embeddings": {"POST"},
-    "/v1/audio/transcriptions": {"POST"},
-    "/v1/audio/diarizations": {"POST"},
+    **dict.fromkeys(AUDIO_UPLOAD_ROUTES, {"POST"}),
     "/v1/audio/speech": {"POST"},
     "/v1/native/inference": {"POST"},
     "/image/queue": {"POST"},
@@ -126,10 +128,15 @@ class Handler(BaseHTTPRequestHandler):
                     or target.path or target.query or target.fragment or target.port == 8783):
                 raise ValueError("Origine API non valida")
             length = int(self.headers.get("Content-Length", "0"))
-            if not 0 <= length <= LIMIT:
+            audio_upload = route in AUDIO_UPLOAD_ROUTES
+            if not 0 <= length <= (1024 * 2**20 if audio_upload else LIMIT):
                 raise ValueError("Richiesta troppo grande")
             headers = {name: self.headers[name] for name in ("Authorization", "Content-Type", "X-Inference-Request-ID") if name in self.headers}
-            payload = self.rfile.read(length) if length else None
+            if audio_upload and length:
+                headers["Content-Length"] = str(length)
+                payload = self.upload_chunks(length)
+            else:
+                payload = self.rfile.read(length) if length else None
             request = urllib.request.Request(target.geturl() + route, data=payload, headers=headers, method=method)
         except ValueError as exc:
             return self.error(400, str(exc))
@@ -150,6 +157,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(response.code, data, response.headers.get("Content-Type", "application/octet-stream"))
         except (OSError, ValueError):
             return self.error(502, "Il Playground non riesce a raggiungere l’endpoint API.")
+
+    def upload_chunks(self, remaining):
+        while remaining:
+            chunk = self.rfile.read(min(remaining, 64 * 1024))
+            if not chunk:
+                raise OSError("Upload interrotto")
+            remaining -= len(chunk)
+            yield chunk
 
     def stream_asset(self, response):
         self.send_response(200)
