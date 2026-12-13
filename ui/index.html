@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="it" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="description" content="Catalogo, motori e accessi API di Inference Box.">
+  <title>Inference Box</title>
+  <link rel="stylesheet" href="/assets/settings.css">
+  <link rel="stylesheet" href="/help.css">
+  <script defer src="/assets/settings.js"></script>
+  <script defer src="/assets/activity.js"></script>
+  <script defer src="/help.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Vai alla console</a>
+  <aside class="rail">
+    <a class="brand" href="#modelli"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Inference Box</a>
+    <nav aria-label="Console">
+      <span class="nav-group">Workspace</span>
+      <a href="#modelli" data-view="Modelli"><span class="nav-icon" aria-hidden="true">▤</span>Modelli</a>
+      <a href="#catalogo" data-view="Catalogo API"><span class="nav-icon" aria-hidden="true">⌘</span>Catalogo API</a>
+      <a href="#endpoint" data-view="Endpoint"><span class="nav-icon" aria-hidden="true">↗</span>Endpoint</a>
+      <a href="#chiavi" data-view="Chiavi API"><span class="nav-icon" aria-hidden="true">◇</span>Chiavi API</a>
+      <a href="/playground"><span class="nav-icon" aria-hidden="true">▷</span>Playground</a>
+      <span class="nav-group">Server</span>
+      <a href="#stato" data-view="Attività"><span class="nav-icon" aria-hidden="true">↗</span>Attività</a>
+      <a href="#impostazioni" data-view="Impostazioni"><span class="nav-icon" aria-hidden="true">⚙</span>Impostazioni</a>
+      <a href="#tunnel" data-view="Tunnel"><span class="nav-icon" aria-hidden="true">⇄</span>Tunnel</a>
+      <a id="prisma" href="#prismml" data-view="PrismML" hidden><span class="nav-icon" aria-hidden="true">↗</span>PrismML</a>
+    </nav>
+    <div class="rail-state"><span class="state-light" aria-hidden="true"></span><span id="status">Connessione</span></div>
+  </aside>
+  <main id="content" tabindex="-1">
+    <header class="topbar"><span id="breadcrumb">Workspace / Modelli</span><code id="address"></code></header>
+    <div class="main-inner">
+      <header class="page-head"><div><h1 id="page-title">Modelli</h1><p id="page-summary"></p></div></header>
+      <p id="notice" role="status" hidden></p>
+      <section id="modelli" class="view">
+        <div class="workspace">
+          <div class="surface mobile-model"><label>Modello<select id="mobileModel"></select></label></div>
+          <div class="model-browser surface">
+            <div class="browser-head"><div class="split"><h2>Libreria</h2><button id="reload" type="button" class="quiet" data-help="Rilegge i profili salvati su disco senza riavviare il router.">Ricarica</button></div>
+              <label class="search-label">Filtra i modelli<input id="modelSearch" type="search" placeholder="Nome o ID"></label>
+              <div id="modelFilters" class="segmented" aria-label="Categoria modello">
+                <button type="button" data-filter="all" aria-pressed="true">Tutti</button><button type="button" data-filter="llm" aria-pressed="false">LLM</button><button type="button" data-filter="other" aria-pressed="false">Altri</button>
+              </div>
+            </div>
+            <div id="modelList" class="model-list"></div>
+          </div>
+          <div class="surface profile-editor" id="profileEditor">
+            <p class="empty" id="profileEmpty">Caricamento dei profili…</p>
+            <form id="profileForm" hidden>
+              <div class="profile-head">
+                <div><span class="micro" id="profileKind"></span><h2 id="profileTitle"></h2><code id="profileId"></code></div>
+                <span class="tag" id="profileState"></span>
+              </div>
+              <div class="editor-tabs" id="profileTabs" aria-label="Impostazioni del profilo">
+                <button type="button" data-tab="context" aria-pressed="true">Contesti</button>
+                <button type="button" data-tab="launch" aria-pressed="false">Avvio engine</button>
+                <button type="button" data-tab="experts" aria-pressed="false" hidden>Profili esperti</button>
+              </div>
+              <div class="editor-body" id="contextEditor">
+                <div class="context-grid">
+                  <label data-help="Numero di token disponibili tra input e output quando usi l’ID di base.">Contesto predefinito<span class="unit"><input id="profileContext" type="number" min="2048" max="262144" step="256" required><span>token</span></span></label>
+                  <label data-help="Limite del profilo per le finestre richieste tramite API e per i contesti virtuali.">Limite configurato<span class="unit"><input id="profileMax" type="number" min="2048" max="262144" required><span>token</span></span></label>
+                </div>
+                <div class="split section-break"><div><h3>Varianti di contesto</h3><p class="assist">Un ID API fisso per ogni finestra. I pesi sono condivisi.</p></div>
+                  <button type="button" id="addContext" class="secondary" data-help="Aggiunge una finestra di contesto con un proprio ID API. Le varianti condividono i pesi del modello.">Aggiungi contesto</button></div>
+                <div id="contextRows"></div>
+                <div class="quick-context" id="contextSuggestions"></div>
+              </div>
+              <div class="editor-body" id="launchEditor" hidden>
+                <div class="context-grid"><label data-help="Influisce sull’ordine di lavoro del router quando ci sono altre richieste in coda.">Priorità<input id="profilePriority" type="number" min="-100" max="100" required></label>
+                  <label class="switch-row" data-help="Rende il modello selezionabile tramite le API se i file del profilo sono disponibili."><input id="profileEnabled" type="checkbox" role="switch"> Pubblica il modello</label></div>
+                <label>Eseguibile<code class="engine-name" id="enginePath"></code></label>
+                <label data-help="Argomenti passati direttamente all’engine. Le parentesi graffe contengono valori sostituiti dal router al lancio.">Argomenti engine<span class="assist">Un argomento per riga. Mantieni i segnaposto tra parentesi graffe.</span><textarea id="profileCommand" class="code-field" rows="12" spellcheck="false"></textarea></label>
+                <details><summary>Dispositivi e ambiente</summary><div id="modeEditors"></div>
+                  <label data-help="Oggetto JSON con le variabili d’ambiente passate al processo engine.">Variabili d’ambiente (JSON)<textarea id="profileEnv" class="code-field" rows="5" spellcheck="false"></textarea></label>
+                  <label data-help="Directory di lavoro del processo engine. I percorsi relativi dipendono da questa cartella.">Directory di lavoro<input id="profileCwd" spellcheck="false"></label>
+                </details>
+                <details><summary>Configurazione avanzata del profilo</summary>
+                  <label data-help="Impostazioni del profilo che non hanno un controllo dedicato.">Configurazione (JSON)<textarea id="profileAdvanced" class="code-field" rows="11" spellcheck="false"></textarea></label>
+                  <label data-help="I file devono essere presenti perché il router pubblichi il profilo nel catalogo utilizzabile.">File richiesti<textarea id="profileAssets" class="code-field" rows="4" readonly></textarea></label>
+                </details>
+              </div>
+              <div class="editor-body" id="expertsEditor" hidden>
+                <div class="split"><div><h3>Ranking degli esperti</h3><p class="assist" id="expertStatus" role="status"></p></div>
+                  <button type="button" id="refreshExperts" class="quiet">Aggiorna</button></div>
+                <label class="switch-row" data-help="Strata aggiorna uno snapshot fra le richieste. L’opzione si applica al prossimo caricamento del modello."><input type="checkbox" id="captureExperts" role="switch"> Acquisisci ranking live</label>
+                <div class="split"><label>Nome nuovo profilo<input id="expertName" maxlength="80" autocomplete="off"></label>
+                  <button type="button" id="saveExperts" class="primary">Salva snapshot</button></div>
+                <div id="expertList"></div>
+              </div>
+              <footer class="editor-footer" id="profileFooter"><span id="profileFeedback" role="status"></span><button class="primary" type="submit">Salva profilo</button></footer>
+            </form>
+          </div>
+        </div>
+      </section>
+      <section id="catalogo" class="view" hidden>
+        <div class="surface library">
+          <div class="toolbar"><label class="search-label">Cerca nel catalogo<input id="catalogSearch" type="search" placeholder="Nome o ID API"></label>
+            <button type="button" id="addAlias" class="primary" data-help="Pubblica un nome alternativo per un modello o per una sua variante.">Crea alias</button></div>
+          <div class="catalog-tabs segmented" id="catalogFilters" aria-label="Tipo di voce">
+            <button type="button" data-filter="all" aria-pressed="true">Tutti</button><button type="button" data-filter="context" aria-pressed="false">Contesti</button>
+            <button type="button" data-filter="device" aria-pressed="false">Dispositivi</button><button type="button" data-filter="alias" aria-pressed="false">Alias</button><button type="button" data-filter="custom" aria-pressed="false">Custom</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Nome e ID API</th><th>Variante</th><th>Contesto</th><th>Dispositivo</th><th>Stato</th><th><span class="sr-only">Azioni</span></th></tr></thead><tbody id="catalogRows"></tbody></table></div>
+          <p class="list-footer" id="catalogCount"></p>
+        </div>
+      </section>
+      <section id="chiavi" class="view" hidden>
+        <div class="surface library">
+          <div class="toolbar"><h2>Accessi al gateway</h2><button id="addKey" type="button" class="primary" data-help="Genera un Bearer con permessi per modelli ed endpoint.">Genera chiave</button></div>
+          <div id="keys"></div>
+        </div>
+      </section>
+    <section id="prismml" class="view" hidden>
+      <div class="surface prism-picker">
+        <h2>Apri Playground PrismML</h2>
+        <label data-help="Carica il profilo scelto nel Playground nativo. Sono visibili i modelli gestiti da PrismML.">Modello<select id="prismaModel" disabled></select></label>
+        <p id="prismaInfo" class="assist" role="status"></p>
+        <a id="prismaOpen" class="prism-open" target="_blank" rel="noopener noreferrer" hidden>Apri in una nuova scheda <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <section id="stato" class="view overview" hidden>
+      <div class="resource-grid" aria-label="Risorse del server">
+        <article class="surface resource-card">
+          <div class="resource-title"><h2>CPU</h2><strong id="cpuPercent">—</strong></div>
+          <progress id="cpuMeter" aria-label="Utilizzo CPU" max="100" hidden></progress>
+          <div class="resource-foot"><span id="cpu">Libera</span><small id="cpuQueue"></small></div>
+          <p id="cpuLive" class="resource-live" hidden></p>
+        </article>
+        <article class="surface resource-card">
+          <div class="resource-title"><h2>RAM</h2><strong id="ramPercent">—</strong></div>
+          <progress id="ramMeter" aria-label="Memoria RAM" max="100" hidden></progress>
+          <div class="resource-foot"><span id="ramDetail">In attesa di misure</span></div>
+        </article>
+        <article class="surface resource-card resource-gpu">
+          <div class="resource-title"><h2>GPU</h2><strong id="gpuPercent">—</strong></div>
+          <div class="resource-foot"><span id="gpuName">In attesa di misure</span></div>
+          <progress id="gpuMeter" aria-label="Memoria video" max="100" hidden></progress>
+          <div class="resource-foot"><span id="vramDetail"></span></div>
+          <div class="resource-foot"><span id="gpu">Libera</span><small id="gpuQueue"></small></div>
+          <p id="gpuLive" class="resource-live" hidden></p>
+        </article>
+      </div>
+
+      <section class="surface activity-panel" aria-labelledby="usageHeading">
+        <header class="activity-head"><div><h2 id="usageHeading">Utilizzo</h2><span id="activityRefresh" class="assist" role="status"></span></div>
+          <button type="button" class="quiet" id="activityReload" data-help="Rilegge i dati del monitor con i filtri correnti.">Aggiorna</button>
+        </header>
+        <div class="activity-filters">
+          <label data-help="Intervallo temporale usato da grafici, riepiloghi e log.">Periodo<select id="activityHours"><option value="6">Ultime 6 ore</option><option value="24" selected>Ultime 24 ore</option><option value="168">Ultimi 7 giorni</option><option value="720">Ultimi 30 giorni</option><option value="2160">Ultimi 90 giorni</option></select></label>
+          <label data-help="Filtra per una chiave API o per le richieste senza chiave ammesse localmente.">Origine<select id="activitySource"><option value="all">Tutte le richieste</option><option value="local">Solo locali</option></select></label>
+          <label data-help="Filtra la categoria delle operazioni, incluse inferenza e ricerca.">Categoria<select id="activityKind"><option value="">Tutte</option><option value="llm">LLM</option><option value="embeddings">Embedding</option><option value="ocr">OCR</option><option value="stt">Trascrizione</option><option value="tts">Sintesi vocale</option><option value="image">Immagini</option><option value="music">Musica e audio</option><option value="web">Web senza modello</option></select></label>
+          <label data-help="Restringe l’attività alle richieste assegnate al modello selezionato.">Modello<select id="activityModel"><option value="">Tutti i modelli</option></select></label>
+        </div>
+
+        <div id="activityDisabled" class="activity-empty" hidden>Statistiche disattivate. <a href="#impostazioni">Abilita le statistiche aggregate</a>.</div>
+        <div id="activityReport" hidden>
+          <div class="activity-metrics">
+            <div><span>Richieste</span><strong id="activityRequests">—</strong><small id="activityErrors"></small></div>
+            <div><span>Token</span><strong id="activityTokens">—</strong><small id="activityTokensDetail"></small></div>
+            <div><span>Latenza media</span><strong id="activityLatency">—</strong><small id="activityQueue"></small></div>
+            <div><span>Velocità modello</span><strong id="activityDecode">—</strong><small id="activityPrefill"></small></div>
+          </div>
+          <div class="activity-chart-wrap">
+            <div class="activity-chart-head"><h3>Andamento nel tempo</h3>
+              <label data-help="Cambia la metrica mostrata nel grafico temporale.">Misura<select id="activityMeasure"><option value="requests">Richieste</option><option value="tokens">Token</option><option value="average_seconds">Latenza media</option><option value="web_search_calls">Ricerche web</option><option value="web_fetch_calls">Letture URL</option><option value="web_search_average_seconds">Durata media ricerche</option><option value="web_fetch_average_seconds">Durata media letture URL</option></select></label>
+            </div>
+            <ol id="activityChart" class="activity-chart" aria-label="Serie temporale"></ol>
+            <div class="activity-axis" aria-hidden="true"><span id="activityFirst"></span><span id="activityLast"></span></div>
+          </div>
+          <div class="activity-table">
+            <h3>Per modello</h3>
+            <p id="activityNoData" class="assist" hidden>Nessuna richiesta per questi filtri.</p>
+            <div class="table-wrap" id="activityModelTable">
+              <table><thead><tr><th>Modello</th><th>Richieste</th><th>Token in</th><th>Token out</th><th>Tempo medio</th><th>Esecuzione media</th><th>Prefill</th><th>Decode</th><th>Ricerche web</th><th>Letture URL</th></tr></thead>
+              <tbody id="activityModelRows"></tbody></table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <details class="surface activity-panel" id="activityLog">
+        <summary class="activity-head"><strong>Log richieste</strong><span id="activityLogState" class="tag"></span></summary>
+        <div class="activity-log-body">
+          <p id="activityLogHelp" class="assist">I log seguono i filtri di utilizzo.</p>
+          <div class="table-wrap" id="activityLogTable" hidden>
+            <table><thead><tr><th>Ora</th><th>Origine</th><th>Modello</th><th>Evento</th><th>Endpoint</th><th>Stato</th><th>Token</th><th>Durata</th></tr></thead>
+            <tbody id="activityLogRows"></tbody></table>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section id="impostazioni" class="view" hidden>
+      <h2>Runtime e accesso</h2>
+      <form id="settings">
+        <div class="fields">
+          <label data-help="Usa 127.0.0.1 per il solo PC server o 0.0.0.0 per ascoltare anche sulle interfacce di rete. Il cambio richiede il riavvio.">Interfaccia API <select name="api_host"><option>127.0.0.1</option><option>0.0.0.0</option></select></label>
+          <label data-help="Porta per chat, embedding, media e MCP. Usa una porta diversa da quelle del pannello e del tunnel.">Porta API <input name="api_port" type="number" min="1024" max="65535" required></label>
+          <label data-help="Porta della console di configurazione. Il cambio richiede il riavvio.">Porta pannello <input name="admin_port" type="number" min="1024" max="65535" required></label>
+          <label data-help="Ingresso locale che richiede sempre un Bearer valido. Per un tunnel con token, usa questa porta come origine HTTP in Cloudflare.">Porta ingresso tunnel <input name="tunnel_port" type="number" min="1024" max="65535" required></label>
+          <label data-help="Indirizzi browser autorizzati, separati da virgole. Includi schema e porta e ometti il percorso. Il cambio richiede il riavvio.">Origini browser del Playground <input name="playground_origins" placeholder="http://127.0.0.1:8783"></label>
+          <label data-help="Tempo dopo l’ultima richiesta prima di scaricare un motore residente. Vale anche per immagini, OCR, voce e audio quando il motore supporta il riuso. Usa 0 per scaricare a fine richiesta.">Scaricamento dopo inattività (s) <input name="idle_seconds" type="number" min="0" max="3600" required></label>
+          <label data-help="Limite dei modelli residenti sulla GPU, incluso quello in uso. Il router esegue un lavoro GPU alla volta. Imposta 1 per il comportamento a worker unico.">Modelli residenti su GPU <input name="gpu_resident_limit" type="number" min="1" max="4" required></label>
+          <label data-help="VRAM da lasciare libera sopra il budget di caricamento quando più modelli condividono la GPU.">Riserva VRAM (MiB) <input name="gpu_reserve_mib" type="number" min="128" max="8192" required></label>
+          <label data-help="RAM da lasciare libera sopra il budget di caricamento prima di tenere più modelli sulla GPU.">Riserva RAM (MiB) <input name="ram_reserve_mib" type="number" min="256" max="32768" required></label>
+          <label data-help="Dopo quanti secondi gli output temporanei dei job multimediali vengono rimossi.">Scadenza file generati (s) <input name="artifact_ttl_seconds" type="number" min="5" max="86400" required></label>
+          <label data-help="Numero massimo di richieste che possono attendere un engine. Le richieste oltre il limite vengono rifiutate.">Capienza coda <input name="queue_limit" type="number" min="1" max="1000" required></label>
+          <label data-help="Dimensione massima per ciascuna richiesta, allegati inclusi.">Limite file richieste (MiB) <input name="request_limit_mib" type="number" min="1" max="256" required></label>
+          <label data-help="Limite separato per i WAV inviati come upload multipart a trascrizione e diarizzazione. I file grandi passano da un file temporaneo.">Limite upload trascrizione (MiB) <input name="stt_request_limit_mib" type="number" min="1" max="1024" required></label>
+          <label data-help="Tetto per i file sorgente di un job FFmpeg da loopback o dalla LAN. Il file viene scritto su disco in blocchi e rimosso dopo l’elaborazione.">Upload FFmpeg locale e LAN (MB) <input name="ffmpeg_lan_upload_mb" type="number" min="1" max="50000" required></label>
+          <label data-help="Tetto complessivo dei file sorgente di un job FFmpeg remoto, anche via Cloudflare Tunnel.">Upload FFmpeg remoto (MB) <input name="ffmpeg_remote_upload_mb" type="number" min="1" max="50000" required></label>
+          <label data-help="Elenca i nomi degli eseguibili separati da virgole. Quando uno è attivo, Inference Box sospende le richieste e libera le risorse che gestisce.">Processi che sospendono l’inferenza <input name="pause_processes" placeholder="gioco.exe, altro.exe"></label>
+          <label data-help="Su Windows sospende le nuove richieste quando un eseguibile nella libreria Steam usa la GPU. I worker si scaricano al termine delle richieste attive. Il client Steam può restare aperto."><input name="pause_steam_gpu" type="checkbox"> Sospendi durante i giochi Steam che usano la GPU</label>
+          <label data-help="Percorso dell’eseguibile cloudflared. Il valore predefinito usa quello installato nella cartella Engines, se presente.">Posizione cloudflared <input name="cloudflared" required></label>
+          <label data-help="In Auto il router prova i provider configurati quando una ricerca fallisce o non restituisce risultati.">Provider ricerca API <select name="search_backend"><option value="auto">Auto · DuckDuckGo, Yahoo, Mojeek, Wikipedia</option><option value="duckduckgo">DuckDuckGo</option><option value="mojeek">Mojeek</option></select></label>
+          <label data-help="Numero massimo di tentativi di ricerca, inclusi quelli su provider alternativi in modalità Auto.">Tentativi di ricerca <input name="search_attempts" type="number" min="1" max="3" required></label>
+          <label data-help="Tetto in byte UTF-8 per le fonti che Inference Box aggiunge alla richiesta del modello. Il margine di contesto può ridurlo ulteriormente.">Fonti web nel contesto (byte) <input name="web_context_max_bytes" type="number" min="256" max="65536" required></label>
+          <label data-help="Tetto in byte UTF-8 dei dati restituiti da una ricerca o da una pagina via API e MCP. Il chiamante può chiedere un limite più basso e riprendere la lettura della pagina dal prossimo indice.">Risultati web API e MCP (byte) <input name="web_result_max_bytes" type="number" min="256" max="65536" required></label>
+          <label data-help="Cerca quando serve lascia scegliere al modello. Cerca a ogni richiesta recupera fonti prima della risposta. Solo endpoint e MCP esclude la ricerca automatica dalla chat, anche su richiesta del client.">Ricerca web nelle chat
+            <select name="chat_web_search"><option value="auto">Cerca quando serve</option><option value="always">Cerca a ogni richiesta</option><option value="off">Solo endpoint e MCP</option></select>
+          </label>
+          <label data-help="Modello di base usato dall’ID API custom. Ogni LLM può avere anche il proprio profilo custom.">Profilo predefinito per custom <input name="custom_model" list="chatProfiles" required></label>
+          <label data-help="Finestra iniziale dell’alias custom. Resta entro il limite configurato per il modello.">Contesto predefinito per custom <input name="custom_context" type="number" min="2048" max="262144" step="256" required></label>
+        </div>
+        <fieldset>
+          <legend>Recupero compattazione</legend>
+          <div class="checks">
+            <label data-help="Quando il motore rifiuta una richiesta di compattazione per contesto pieno, accorcia gli output dei tool nella copia da riepilogare."><input name="compaction_trim_enabled" type="checkbox" role="switch"> Accorcia gli output dei tool</label>
+            <label data-help="Dopo un errore di contesto, riepiloga la cronologia testuale a blocchi con lo stesso modello. Conserva la richiesta utente più recente e le istruzioni originali."><input name="compaction_chunk_enabled" type="checkbox" role="switch"> Compatta la cronologia a blocchi</label>
+            <label data-help="Tetto per ciascun risultato dei tool nella copia del riepilogo. Il margine di contesto può ridurlo. Se serve, il secondo tentativo usa un quarto del budget. Il valore 0 disattiva questo recupero.">Byte per risultato dei tool <input name="compaction_tool_output_bytes" type="number" min="0" max="65536" required></label>
+            <label data-help="Dopo un errore di contesto, riprova la compattazione con un profilo LLM dalla finestra più grande. Il caricamento può richiedere tempo."><input name="compaction_wider_enabled" type="checkbox" role="switch"> Riprova con un contesto più ampio</label>
+            <label data-help="Il profilo deve avere più contesto della richiesta fallita. Puoi scegliere anche un profilo escluso dal catalogo pubblico. Si applicano i permessi della chiave.">Profilo per il contesto più ampio <select name="compaction_wider_profile"></select></label>
+            <label data-help="Se una richiesta chat o Responses supera la finestra, fa un solo tentativo con il profilo più ampio configurato sopra, purché appartenga allo stesso modello e la chiave lo consenta. I messaggi e i tool restano integri. Richiede il recupero con contesto più ampio."><input name="chat_wider_on_context_overflow" type="checkbox" role="switch"> Estendi la finestra anche per le richieste normali</label>
+            <label data-help="Determina quale recupero provare per primo. Se il profilo più ampio è ancora troppo piccolo, il router può accorciare gli output anche su quel profilo.">Primo tentativo di recupero
+              <select name="compaction_retry_order"><option value="trim">Accorcia gli output dei tool</option><option value="wider">Carica il profilo più ampio</option><option value="blocks">Compatta la cronologia a blocchi</option></select>
+            </label>
+          </div>
+        </fieldset>
+        <div class="checks">
+          <label data-help="Abilita i job FFmpeg con upload e download temporanei via API e MCP. I download completi rimuovono subito il file."><input name="ffmpeg_file_jobs" type="checkbox" role="switch"> Job FFmpeg con upload</label>
+          <label data-help="Espone anche la console alla rete locale dopo il riavvio. Serve una password amministratore personale."><input id="adminLan" type="checkbox" role="switch" aria-describedby="adminLanHint" disabled> Consenti impostazioni dalla LAN</label>
+        </div>
+        <p id="adminLanHint" class="assist"></p>
+        <div class="checks auth-checks">
+          <label data-help="Per richiedere una chiave valida anche dalla LAN, attiva questo controllo e disattiva Esenta LAN e loopback."><input name="auth_required" type="checkbox" aria-describedby="bearerRequiredHint"> Richiedi Bearer</label>
+          <p id="bearerRequiredHint" class="assist">Vale per l’API diretta. Se lo disattivi, chiunque raggiunga l’API diretta può usarla senza inviare una chiave, con accesso a tutti i modelli e gli endpoint pubblicati.</p>
+          <label data-help="Vale per loopback e per la LAN 192.168.x.x sull’API diretta. Una chiave API valida applica comunque i suoi permessi."><input name="lan_bypass" type="checkbox" role="switch" aria-describedby="lanAccessHint"> Esenta LAN e loopback</label>
+          <p id="lanAccessHint" class="assist">Consente le richieste locali senza chiave anche quando Richiedi Bearer è attivo. Le richieste ammesse dall’eccezione hanno accesso a tutti i modelli e gli endpoint pubblicati, senza limitazioni per chiave.</p>
+          <label data-help="Consente sia l’intestazione Bearer senza valore sia il valore local. Serve l’esenzione LAN attiva."><input name="lan_empty_bearer" type="checkbox" role="switch" aria-describedby="lanBearerHint" disabled> Accetta Bearer vuoto o <code>local</code> su LAN e loopback</label>
+          <p id="lanBearerHint" class="assist">Con l’eccezione LAN attiva, se il client richiede una chiave inserisci <code>local</code> nel campo API Key.</p>
+        </div>
+        <p class="assist">Il tunnel Cloudflared richiede sempre un token Bearer valido. Questa regola vale anche se Richiedi Bearer è disattivato.</p>
+        <div class="checks">
+          <label data-help="Conserva i metadati operativi delle richieste per la sezione Stato. I contenuti dei prompt e le risposte non fanno parte del log."><input name="request_logging" type="checkbox"> Registra metadati richieste</label>
+          <label data-help="Salva il log delle richieste tra i riavvii. Solo in memoria elimina l’archivio persistente dei log quando salvi.">Conservazione log richieste
+            <select name="log_retention_days"><option value="0">Solo in memoria</option><option value="1">1 giorno</option><option value="7">7 giorni</option><option value="30">30 giorni</option><option value="90">90 giorni</option></select>
+          </label>
+          <label data-help="Aggrega richieste, token e tempi per modello e origine. Puoi usarlo indipendentemente dal log delle singole richieste."><input name="statistics" type="checkbox"> Statistiche aggregate</label>
+          <label data-help="Salva i totali orari tra i riavvii. Solo in memoria elimina l’archivio persistente delle statistiche quando salvi.">Conservazione statistiche
+            <select name="statistics_retention_days"><option value="0">Solo in memoria</option><option value="1">1 giorno</option><option value="7">7 giorni</option><option value="30">30 giorni</option><option value="90">90 giorni</option></select>
+          </label>
+          <label data-help="Pubblica vision, reasoning, tool use e modalità di input e output nelle schede /v1/models. Il supporto al rilevamento automatico dipende dal client."><input name="catalog_capabilities" type="checkbox" role="switch"> Esponi capabilities modelli nel registro API</label>
+          <label data-help="Mostra solo LLM ed embeddings nella lista /v1/models senza filtro. Il catalogo completo e l’importazione in Chatbox rimangono disponibili."><input name="catalog_llm_embeddings_only" type="checkbox" role="switch"> Esponi solo modelli LLM ed embeddings</label>
+          <label data-help="Riusa la parte identica della conversazione mentre il modello resta caricato e l’engine conserva il prefisso."><input name="prefix_cache" type="checkbox"> Riusa il prefisso in memoria</label>
+          <label data-help="Abilita i tool di ricerca e recupero pagine e la ricerca web durante la generazione dei modelli."><input name="search_enabled" type="checkbox"> Ricerca web e MCP</label>
+          <label data-help="Mostra il Playground nativo di PrismML per i profili LLM che lo supportano."><input name="prisma_playground" type="checkbox"> Playground PrismML</label>
+        </div>
+        <button class="primary">Salva impostazioni</button>
+      </form>
+      <form id="password" class="subform">
+        <label data-help="La password protegge il pannello. Impostane una personale per attivare il pannello LAN e il recupero delle chiavi sulla console locale.">Password amministratore <input name="password" type="password" minlength="10" autocomplete="new-password" required></label>
+        <button>Cambia password</button>
+      </form>
+    </section>
+
+    <section id="endpoint" class="view" hidden>
+      <div class="surface endpoint-panel">
+        <div class="endpoint-header">
+          <label data-help="Scegli loopback, LAN o il dominio pubblico disponibile per copiare gli URL di integrazione.">Indirizzo API<select id="endpointOrigin"></select></label>
+          <p id="endpointHint" class="assist"></p>
+        </div>
+        <div id="endpointGroups"></div>
+        <p id="endpointCopied" class="assist" role="status"></p>
+      </div>
+      <div class="surface endpoint-panel">
+        <h2>Console amministrativa</h2>
+        <div id="settingsAddresses"></div>
+      </div>
+    </section>
+
+    <section id="tunnel" class="view" hidden>
+      <div class="section-title"><h2>Cloudflare</h2><span class="tag" id="tunnelState">Fermo</span></div>
+      <p id="tunnelAddress"></p>
+      <p class="assist">L’API raggiunta tramite Cloudflared richiede sempre <code>Authorization: Bearer &lt;chiave&gt;</code> con una chiave API valida, sia per i tunnel effimeri sia per quelli configurati con token.</p>
+      <p><a href="#endpoint">Apri gli endpoint di integrazione</a></p>
+      <div class="tunnel-options">
+        <form id="named">
+          <h3>Tunnel con token</h3>
+          <label data-help="Token del connettore fornito da Cloudflare. I client dell’API usano una chiave Bearer di Inference Box.">Token Cloudflare<input id="tunnelToken" type="password" maxlength="4000" autocomplete="off"></label>
+          <p id="tunnelStored"></p>
+          <label class="inline" data-help="Avvia il tunnel nominale con il token salvato quando parte Inference Box."><input id="tunnelAuto" type="checkbox"> Avvia con Inference Box</label>
+          <div class="commands">
+            <button type="submit" class="primary">Avvia con token</button>
+            <button id="saveTunnel" type="button" data-help="Salva le impostazioni del connettore per l’account Windows corrente.">Salva impostazioni</button>
+            <button id="forgetTunnel" type="button" data-help="Rimuove il token Cloudflare salvato e disattiva l’avvio automatico.">Rimuovi token</button>
+          </div>
+        </form>
+        <div>
+          <h3>Tunnel effimero</h3>
+          <p>Genera un indirizzo temporaneo Cloudflare.</p>
+          <div class="commands">
+            <button id="quick" type="button" data-help="Avvia un dominio temporaneo con l’ingresso Bearer dedicato.">Avvia effimero</button>
+            <button id="stopTunnel" type="button" data-help="Chiude l’accesso tramite il tunnel. L’API diretta continua a essere disponibile.">Arresta tunnel</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    </div>
+  </main>
+  <dialog id="variantDialog" aria-labelledby="variantDialogTitle">
+    <form id="variantForm">
+      <div class="dialog-head"><h2 id="variantDialogTitle">Contesto virtuale</h2><button type="button" class="quiet" data-close>Chiudi</button></div>
+      <div class="dialog-body">
+        <div class="context-grid">
+          <label>ID API<input name="identifier" required pattern="[a-z0-9][a-z0-9._\-]{0,62}" spellcheck="false" placeholder="es. gemma-documenti"></label>
+          <label>Finestra<span class="unit"><input name="tokens" type="number" min="2048" required><span>token</span></span></label>
+        </div>
+        <label>Nome nel catalogo<input name="title" maxlength="100" placeholder="Facoltativo"></label>
+        <label class="switch-row"><input name="enabled" type="checkbox" role="switch"> Pubblica nel catalogo API</label>
+        <details><summary>Comando per questa variante</summary>
+          <label class="switch-row"><input name="override" type="checkbox" role="switch"> Usa argomenti dedicati</label>
+          <label>Argomenti in ordine<textarea name="arguments" class="code-field" rows="8" spellcheck="false" readonly></textarea></label>
+        </details>
+        <p class="field-error" id="variantError" role="alert"></p>
+      </div>
+      <footer class="dialog-footer"><button id="deleteVariant" type="button" class="danger">Rimuovi contesto</button><button class="primary" type="submit">Applica al profilo</button></footer>
+    </form>
+  </dialog>
+  <dialog id="aliasDialog" aria-labelledby="aliasDialogTitle">
+    <form id="aliasForm">
+      <div class="dialog-head"><h2 id="aliasDialogTitle">Alias API</h2><button type="button" class="quiet" data-close>Chiudi</button></div>
+      <div class="dialog-body">
+        <label>ID alias<input name="identifier" required pattern="[a-z0-9][a-z0-9._\-]{0,62}" spellcheck="false"></label>
+        <label>Modello di destinazione<input name="target" list="aliasTargets" required placeholder="Cerca il nome o l’ID" autocomplete="off"></label>
+        <p class="field-error" id="aliasError" role="alert"></p>
+      </div>
+      <footer class="dialog-footer"><button id="deleteAlias" type="button" class="danger">Rimuovi alias</button><button class="primary">Salva alias</button></footer>
+    </form>
+  </dialog>
+  <dialog id="keyDialog" class="wide-dialog" aria-labelledby="keyDialogTitle">
+    <form id="createKey">
+      <div class="dialog-head"><h2 id="keyDialogTitle">Chiave API</h2><button type="button" class="quiet" data-close>Chiudi</button></div>
+      <div class="dialog-body">
+        <label>Nome chiave<input name="label" maxlength="80" required></label>
+        <p id="keyRotationNotice" class="assist" hidden>La chiave attuale smetterà subito di funzionare per le nuove richieste. I permessi restano validi per la nuova chiave.</p>
+        <div id="keyRecoveryRow" class="key-recovery">
+          <label class="switch-row" data-help="La copia è cifrata da Windows sulla workstation. Puoi rivelarla dal pannello amministrativo, anche dalla LAN se l’accesso è abilitato."><input type="checkbox" id="keyRecoverable" role="switch" aria-describedby="keyRecoveryHint"> Salva una copia recuperabile</label>
+          <p id="keyRecoveryHint" class="assist"></p>
+        </div>
+        <div class="permission-grid" id="keyPermissionGrid">
+          <fieldset><legend>Modelli consentiti</legend>
+            <label class="switch-row" data-help="Autorizza tutti gli ID pubblicati, comprese nuove varianti e alias aggiunti in futuro."><input type="checkbox" id="allModels" role="switch"> Tutti i modelli</label>
+            <label class="search-label">Cerca fra i modelli consentiti<input id="keySearch" type="search" placeholder="Nome, alias, CPU, GPU…"></label>
+            <div id="keyModels" class="permission-list"></div>
+          </fieldset>
+          <fieldset><legend>Endpoint consentiti</legend><label class="switch-row" data-help="Autorizza tutte le operazioni esposte dal gateway per i modelli concessi."><input type="checkbox" id="allEndpoints" role="switch"> Tutti gli endpoint</label><div id="keyEndpoints" class="permission-list"></div></fieldset>
+        </div>
+        <p class="field-error" id="keyError" role="alert"></p>
+      </div>
+      <footer class="dialog-footer"><span id="keySelection" role="status"></span><button id="keySubmit" class="primary">Genera chiave</button></footer>
+    </form>
+  </dialog>
+  <dialog id="keySecretDialog" aria-labelledby="keySecretTitle">
+    <div class="dialog-head"><h2 id="keySecretTitle">Chiave API</h2><button type="button" class="quiet" data-close>Chiudi</button></div>
+    <div class="dialog-body">
+      <label id="keySecretLabel" for="keySecret">Token Bearer</label>
+      <textarea id="keySecret" class="code-field" rows="2" autocomplete="off" spellcheck="false" readonly></textarea>
+      <p class="assist" id="keySecretHint"></p>
+    </div>
+    <footer class="dialog-footer"><span id="keySecretStatus" role="status" aria-live="polite"></span><button id="copyKey" type="button" class="primary">Copia chiave</button></footer>
+  </dialog>
+  <datalist id="aliasTargets"></datalist><datalist id="chatProfiles"></datalist>
+</body>
+</html>

@@ -1,0 +1,159 @@
+{
+  "Engines/PrismML": [
+    "PrismML Pascal, build 47556953771",
+    "https://github.com/n3me5is-git/pascal-inference-engines",
+    "https://github.com/n3me5is-git/pascal-inference-engines/releases/tag/prism-qwen4-pascal-v0.1.1"
+  ],
+  "Engines/Strata": [
+    "Strata Pascal 0.1.77.1, runtime CUDA 12 e Strata Control",
+    "https://github.com/n3me5is-git/Strata/releases/tag/pascal-unified-v0.1.77.1",
+    "https://github.com/Niko1221/Strata"
+  ],
+  "Engines/FFmpeg": [
+    "FFmpeg n9.1 per NVENC 13.0. SHA-256 dello ZIP 09bf5bc61e6c3570c34bc335562eb13c1ff8d228ef3a4bf69737f193469d7c31",
+    "https://github.com/buzlet/ffmpeg-nvenc-legacy/releases/tag/v9.1-nv13.0-r1",
+    "https://github.com/FFmpeg/FFmpeg"
+  ],
+  "Engines/Cloudflared": [
+    "Cloudflare Tunnel",
+    "https://github.com/cloudflare/cloudflared/releases"
+  ],
+  "Engines/AudioCPP": [
+    "Audio.cpp Pascal, CUDA 12.4, sm_61",
+    "https://github.com/n3me5is-git/pascal-media-engines/releases/tag/candidate-49133552322",
+    "https://github.com/0xShug0/audio.cpp/tree/04a37f2e80ff2dbcdd84cc67848a970bd02a73e0"
+  ],
+  "Engines/NeMo": [
+    "NeMo-Speech.cpp Pascal 0.3.1, CUDA sm_61",
+    "https://github.com/n3me5is-git/pascal-inference-engines/releases/tag/nemo-speech-pascal-v0.3.1",
+    "https://github.com/NVIDIA/NeMo-Speech.cpp"
+  ],
+  "Engines/StableDiffusionCPP": [
+    "stable-diffusion.cpp Pascal DP4A",
+    "https://github.com/n3me5is-git/pascal-inference-engines",
+    "https://github.com/leejet/stable-diffusion.cpp",
+    "https://github.com/TaggerBook/sd-cpp-pascal-dp4a/blob/96d509ac4bd2f9409eecc5ca22f9e7b40c169631/bin/sd-server_DP4a_AVX2.exe",
+    "Server SHA-256 AB7DD4D983E0B31BD0F333B6BD4CB479A231DB07418D031A3BD83578938CED5C"
+  ],
+  "Engines/HOTStep": [
+    "HOT-Step CPP 1.6.0, Windows x64, CUDA 12.8",
+    "https://github.com/scragnog/HOT-Step-CPP/releases/tag/v1.6.0"
+  ],
+  "Orchestrator Server/InferenceBox": [
+    "Inference Box, orchestratore e client FFmpeg companion",
+    "https://github.com/n3me5is-git/inference-box-workstation",
+    "https://github.com/n3me5is-git/inference-box-workstation/releases"
+  ],
+  "Models/LLM/bonsai-27b": [
+    "Ternary Bonsai 2.5 27B PTQ1_0 con MTP",
+    "https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF"
+  ],
+  "Models/LLM/bonsai-9b": [
+    "Ternary Bonsai 2 9B PQ2_0 con MTP",
+    "https://huggingface.co/prism-ml/Ternary-Bonsai-2-9B-GGUF"
+  ],
+  "Models/LLM/gemma-e4b": [
+    "Gemma 4 E4B IT Q4_K_M con proiettore e drafter MTP. Distribuzione GGUF di riferimento",
+    "https://huggingface.co/ente-ai/gemma-4-E4B-it-GGUF",
+    "https://huggingface.co/google/gemma-4-E4B-it"
+  ],
+  "Models/Decision/elephant-1": [
+    "System One Elephant 1, Q4_K_M",
+    "https://huggingface.co/mradermacher/elephant-1-GGUF",
+    "https://huggingface.co/baselabs/elephant-1"
+  ],
+  "Models/Decision/joey-1": [
+    "System One Joey 1, Q4_K_M. Modello di riferimento",
+    "https://huggingface.co/baselabs/joey-1"
+  ],
+  "Models/Embeddings/embeddinggemma-2": [
+    "EmbeddingGemma 2 Q8_0, 768 dimensioni. SHA-256 2188ac1deca4b77dffefd603c2776a9d76d9d74ec01841392982ebb840b09135",
+    "https://huggingface.co/ggml-org/embeddinggemma-2-GGUF"
+  ],
+  "Models/Embeddings/qwen3-0.6b": [
+    "Qwen3 Embedding 0.6B Q8_0, 1.024 dimensioni. SHA-256 06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439",
+    "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF"
+  ],
+  "Models/Image/flux2-klein-4b": [
+    "FLUX.2 Klein 4B Q4_K_M. Modello di riferimento per i GGUF locali",
+    "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B"
+  ],
+  "Models/Image/qwen-image-2.1-turbo": [
+    "Qwen Image 2.1 Turbo Q4_K_M, GGUF",
+    "https://huggingface.co/unsloth/Qwen-Image-2.1-Turbo-GGUF",
+    "https://huggingface.co/Qwen/Qwen-Image-2.1-Turbo"
+  ],
+  "Models/Image/z-image-turbo": [
+    "Z-Image Turbo Q4_K. Modello e distribuzione GGUF di riferimento",
+    "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo",
+    "https://huggingface.co/leejet/Z-Image-Turbo-GGUF"
+  ],
+  "Models/Image/shared": [
+    "Encoder testuali condivisi, Qwen3 4B Q4_K_S",
+    "https://huggingface.co/Qwen/Qwen3-4B"
+  ],
+  "Models/Music/ace-step": [
+    "ACE-Step 1.5 Turbo, pacchetto HOT-Step CPP",
+    "https://huggingface.co/ACE-Step/Ace-Step1.5",
+    "https://github.com/scragnog/HOT-Step-CPP/blob/master/docs/user/model-files.md"
+  ],
+  "Models/Music/minimax-music-3": [
+    "MiniMax Music 3, conversione HOT-Step CPP",
+    "https://github.com/scragnog/HOT-Step-CPP/blob/master/docs/user/model-files.md"
+  ],
+  "Models/Music/stable-audio-3": [
+    "Stable Audio 3, conversione GGML di HOT-Step CPP",
+    "https://github.com/scragnog/HOT-Step-CPP/blob/master/docs/user/model-files.md"
+  ],
+  "Models/Music/onnx": [
+    "Modelli ONNX ausiliari del pacchetto HOT-Step CPP",
+    "https://github.com/scragnog/HOT-Step-CPP/releases/tag/v1.6.0"
+  ],
+  "Models/Music/runtime-index": [
+    "Indice locale per HOT-Step CPP, generato a partire dai modelli di produzione",
+    "https://github.com/n3me5is-git/inference-box-workstation"
+  ],
+  "Models/OCR/minicpm": [
+    "MiniCPM-OCR 1.0 Q8_0 e proiettore ufficiale",
+    "https://huggingface.co/openbmb/MiniCPM-OCR-1.0-gguf"
+  ],
+  "Models/STT/nemotron-streaming": [
+    "Nemotron 3.5 ASR Streaming 0.6B, peso GGUF del progetto NVIDIA",
+    "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b",
+    "https://github.com/NVIDIA/NeMo-Speech.cpp"
+  ],
+  "Models/STT/parakeet-v3": [
+    "Parakeet TDT 0.6B v3 e Nemotron diarizzazione, pesi GGUF del progetto NVIDIA",
+    "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3",
+    "https://github.com/NVIDIA/NeMo-Speech.cpp"
+  ],
+  "Models/TTS/zonos3-mini": [
+    "ZONOS3 Mini, pesi GGUF Zyphra per Audio.cpp",
+    "https://huggingface.co/Zyphra/ZONOS3-Mini/tree/main/gguf"
+  ],
+  "Models/TTS/voxcpm2": [
+    "VoxCPM2 Q5_K per Audio.cpp",
+    "https://huggingface.co/NANI-Nithin/VoxCPM2-GGUF/tree/main"
+  ],
+  "Models/LLM/qwen4-unsloth": [
+    "Qwen4 35B-A3B UD-IQ2_XXS. Pack Strata, estratto da GGUF, e ranking della workstation",
+    "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
+    "https://github.com/n3me5is-git/Strata"
+  ],
+  "Models/LLM/qwen4-atomicchat-xxs": [
+    "Qwen4 35B-A3B Uncensored AD-IQ2_XXS. Pack Strata da GGUF. Proiettore fisicamente su C, condiviso con Unsloth",
+    "https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+    "https://github.com/n3me5is-git/Strata"
+  ],
+  "Engines/WhisperX": [
+    "WhisperX Large v3 and CTranslate2 INT8 CUDA",
+    "https://github.com/m-bain/whisperX",
+    "https://github.com/OpenNMT/CTranslate2/tree/v4.6.1"
+  ],
+  "Models/STT/whisperx-large-v3": [
+    "WhisperX Large v3, Wav2Vec2 Italian and English alignment",
+    "https://huggingface.co/Systran/faster-whisper-large-v3",
+    "https://huggingface.co/facebook/wav2vec2-base-960h",
+    "https://huggingface.co/jonatasgrosman/wav2vec2-large-xlsr-53-italian"
+  ]
+}

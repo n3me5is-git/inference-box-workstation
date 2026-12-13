@@ -1,0 +1,79 @@
+import argparse
+import asyncio
+import logging
+import os
+import signal
+import sys
+from contextlib import contextmanager, suppress
+from pathlib import Path
+
+import truststore
+
+from .config import Configuration
+from .service import Runtime
+
+
+@contextmanager
+def instance_lock(state):
+    state.mkdir(parents=True, exist_ok=True)
+    with (state / "instance.lock").open("a+b") as lock:
+        lock.seek(0)
+        try:
+            if os.name == "nt":
+                import msvcrt
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            raise SystemExit("Inference Box is already running") from exc
+        yield
+
+
+async def serve(config):
+    runtime = Runtime(config, tray_token=os.environ.pop("INFERENCE_BOX_TRAY_KEY", None))
+    for signum in (signal.SIGINT, signal.SIGTERM):
+        with suppress(ValueError):
+            signal.signal(signum, lambda *_: runtime.stop.set())
+    await runtime.serve()
+
+
+def main():
+    logging.getLogger().setLevel(logging.WARNING)
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")
+    # Keep Fetch's connection pinning on the direct transport, including redirects.
+    os.environ["NO_PROXY"] = "*"
+    os.environ["no_proxy"] = "*"
+    truststore.inject_into_ssl()
+    parser = argparse.ArgumentParser(description="Inference Box")
+    default_home = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path.cwd()
+    parser.add_argument("--home", type=Path, default=default_home)
+    parser.add_argument("--root", type=Path, help="Directory holding Models and Engines")
+    parser.add_argument("--profiles", type=Path)
+    parser.add_argument("--serve", action="store_true", help="Run the API without the desktop tray")
+    parser.add_argument("--start-minimized", action="store_true", help="Start the desktop app in the notification area")
+    parser.add_argument("--check-config", action="store_true", help="Validate configuration and exit")
+    args = parser.parse_args()
+    config = Configuration(args.home, args.root, args.profiles)
+    if args.check_config:
+        from .admin import PLAYGROUND_UI, PUBLIC
+        pages = [PUBLIC / "index.html", *(PLAYGROUND_UI / name for name in (
+            "index.html", "playground.css", "playground.js", "help.js", "help.css", "media-controls.js",
+        ))]
+        if not all(page.is_file() for page in pages) or not config.profiles:
+            raise SystemExit("Packaged UI or model profiles are missing")
+        return
+    if args.serve or os.name != "nt":
+        with instance_lock(config.state):
+            asyncio.run(serve(config))
+    else:
+        from .tray import desktop
+        desktop(config, minimized=args.start_minimized)
+
+
+if __name__ == "__main__":
+    main()

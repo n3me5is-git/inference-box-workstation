@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="it" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Prova i modelli da un server Inference Box.">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <title>Inference Box Playground</title>
+  <link rel="stylesheet" href="/playground.css">
+  <link rel="stylesheet" href="/help.css">
+  <script defer src="/markdown-it.js"></script>
+  <script defer src="/media-controls.js"></script>
+  <script defer src="/playground.js"></script>
+  <script defer src="/help.js"></script>
+</head>
+<body>
+  <a class="skip" href="#workbench">Vai al banco di prova</a>
+  <header class="topbar">
+    <span class="product"><span class="product-mark" aria-hidden="true"></span> Inference Box <span class="product-section">/ Playground</span></span>
+    <p id="connection-status" role="status">Server non collegato</p>
+    <a id="back" class="quiet" href="/" hidden>Apri console</a>
+    <button id="quit" type="button" class="quiet" data-help="Chiude l’app Playground e il suo collegamento locale.">Esci dal Playground</button>
+  </header>
+  <main id="workbench" tabindex="-1">
+    <div class="intro">
+      <div><h1>Playground</h1><p>Scegli una funzione, invia una richiesta e controlla il risultato.</p></div>
+      <details id="connection" open>
+        <summary>Connessione</summary>
+        <form class="connection" id="connect">
+          <label data-help="Indirizzo base di Inference Box. In LAN usa quello della porta API. Per il tunnel usa il dominio HTTPS e una chiave Bearer valida.">Endpoint API<input id="api" type="url" required placeholder="http://192.168.1.10:8780"></label>
+          <label data-help="Incolla il valore della chiave senza scrivere Bearer. In LAN puoi usare local se l’esenzione è attiva.">Chiave API<input id="key" type="password" placeholder="Facoltativa in LAN" autocomplete="off"></label>
+          <label class="inline" data-help="Salva la chiave nella memoria locale di questo browser per riutilizzarla alla prossima apertura."><input id="remember" type="checkbox"> Ricorda la chiave su questo PC</label>
+          <div class="actions"><button type="submit">Connetti</button><button type="button" id="forget" class="quiet" data-help="Elimina dal browser la chiave salvata per le prossime sessioni.">Dimentica chiave</button></div>
+        </form>
+      </details>
+    </div>
+    <div class="workspace">
+      <nav class="tasks" aria-label="Tipo di prova">
+        <p>Testo e visione</p>
+        <button data-action="chat" type="button" aria-pressed="true">Chat e vision</button>
+        <button data-action="ocr" type="button" aria-pressed="false">OCR documenti</button>
+        <button data-action="embeddings" type="button" aria-pressed="false">Embedding</button>
+        <p>Audio</p>
+        <button data-action="transcription" type="button" aria-pressed="false">Trascrizione</button>
+        <button data-action="speech" type="button" aria-pressed="false">Sintesi vocale</button>
+        <button data-action="music" type="button" aria-pressed="false">Genera musica</button>
+        <button data-action="ffmpeg" type="button" aria-pressed="false">Converti con FFmpeg</button>
+        <p>Immagini e Web</p>
+        <button data-action="image" type="button" aria-pressed="false">Genera immagine</button>
+        <button data-action="search" type="button" aria-pressed="false">Ricerca Web</button>
+        <button data-action="fetch" type="button" aria-pressed="false">Fetch MCP</button>
+      </nav>
+      <form class="request" id="request">
+        <div class="panel-heading"><h2 id="task-title">Chat e vision</h2></div>
+        <div class="selectors">
+          <label class="mobile-task">Funzione<select id="action">
+            <option value="chat">Chat e vision</option><option value="ocr">OCR</option>
+            <option value="embeddings">Embedding multimodali</option><option value="transcription">Trascrizione</option>
+            <option value="speech">Sintesi vocale</option><option value="image">Immagine</option>
+            <option value="music">Musica</option><option value="ffmpeg">Converti con FFmpeg</option><option value="search">Ricerca Web</option><option value="fetch">Fetch MCP</option>
+          </select></label>
+          <label id="model-row" data-help="Seleziona un ID API esposto. Le varianti possono fissare contesto o dispositivo per la stessa famiglia.">Modello<select id="model" disabled></select></label>
+        </div>
+        <div id="prompt-row">
+          <div class="prompt-heading"><label for="prompt" id="prompt-label">Messaggio</label><button type="button" class="quiet small" id="example" data-help="Inserisce un esempio adatto alla funzione selezionata.">Inserisci esempio</button></div>
+          <textarea id="prompt" rows="7"></textarea>
+        </div>
+        <label id="files-row" hidden data-help="I formati disponibili dipendono dalla funzione e dal modello scelto.">File <span id="file-hint"></span><input id="files" type="file"></label>
+        <fieldset id="ffmpeg-options" class="media-options" hidden>
+          <legend>Conversione</legend>
+          <div class="media-fields">
+            <label>Formato di uscita <select id="ffmpeg-format">
+              <option value="mp4">Video MP4</option><option value="matroska">Video MKV</option>
+              <option value="webm">Video WebM</option><option value="wav">Audio WAV</option>
+              <option value="flac">Audio FLAC</option><option value="mp3">Audio MP3</option>
+            </select></label>
+            <label id="ffmpeg-codec-row">Codec video <select id="ffmpeg-codec"><option value="">Automatico</option>
+              <option value="h264_nvenc">H.264 NVENC</option><option value="hevc_nvenc">HEVC NVENC</option>
+              <option value="copy">Copia lo stream video</option></select></label>
+            <label data-help="Posizione iniziale nel file sorgente.">Inizio (s) <input id="ffmpeg-start" type="number" min="0" step="0.001" placeholder="0"></label>
+            <label data-help="Lascia vuoto per convertire fino alla fine del file.">Durata (s) <input id="ffmpeg-duration" type="number" min="0.001" step="0.001" placeholder="Intero file"></label>
+            <label id="ffmpeg-wav-row" class="inline"><input id="ffmpeg-wav" type="checkbox"> Estrai anche una traccia WAV</label>
+          </div>
+        </fieldset>
+        <div class="options" id="chat-options">
+          <label data-help="Usa il livello predefinito o scegli uno dei livelli supportati dal profilo selezionato.">Reasoning<select id="reasoning"><option value="">Default</option></select></label>
+          <label data-help="Specifica i token massimi per un modello con contesto personalizzabile. Lascia vuoto per usare il profilo selezionato.">Contesto<input id="context" type="number" step="256" min="2048" placeholder="Default"></label>
+          <label class="inline" data-help="Consente al modello di cercare sul web se Inference Box ha abilitato la ricerca."><input id="search" type="checkbox"> Cerca sul Web</label>
+        </div>
+        <label id="size-row" hidden data-help="Risoluzione dell’immagine di uscita. Risoluzioni più alte possono richiedere più VRAM e tempo.">Dimensioni<select id="size"><option>512x512</option><option>512x768</option><option>768x512</option><option>768x768</option></select></label>
+        <label id="duration-row" hidden data-help="Durata dell’audio da generare. I tempi dipendono dal modello e dal dispositivo.">Durata in secondi<input id="duration" type="number" min="5" max="120" value="15"></label>
+        <label id="lyrics-row" hidden data-help="Testo da far cantare. Puoi lasciarlo vuoto per una traccia strumentale.">Testo cantato (facoltativo)<textarea id="lyrics" rows="3" maxlength="4000"></textarea></label>
+        <label id="language-row" hidden data-help="Lingua dell’audio. La scelta esplicita può aiutare la trascrizione di registrazioni brevi.">Lingua <select id="language"><option value="it">Italiano</option><option value="en">Inglese</option><option value="">Rilevamento automatico</option></select></label>
+        <label id="diar-row" class="inline" hidden data-help="Aggiunge i segmenti per parlante quando usi Parakeet con la diarizzazione."><input id="diar" type="checkbox" checked> Diarizzazione Parakeet</label>
+        <fieldset id="media-options" class="media-options" hidden>
+          <legend>Opzioni del modello</legend>
+          <div class="media-fields" id="media-fields"></div>
+          <details>
+            <summary>Controlli avanzati e JSON</summary>
+            <div class="media-fields" id="media-advanced-fields"></div>
+            <p class="assist" id="media-options-status"></p>
+            <label>Parametri aggiuntivi (JSON)<textarea id="media-raw" rows="4" placeholder="{}"></textarea></label>
+          </details>
+        </fieldset>
+        <div class="actions"><button id="send" type="submit" disabled data-help="Invia la richiesta attraverso il router. Lo stato mostra attesa, caricamento e avanzamento quando disponibili.">Esegui</button><button id="cancel" type="button" class="quiet" disabled data-help="Interrompe l’attesa e chiede l’annullamento del job quando previsto dall’endpoint.">Annulla</button></div>
+      </form>
+      <section class="response" aria-labelledby="response-heading">
+        <div class="panel-heading"><h2 id="response-heading">Conversazione</h2>
+          <button id="new-chat" type="button" class="quiet small" disabled data-help="Svuota la cronologia in RAM per il modello selezionato.">Nuova chat</button>
+          <button id="copy-result" type="button" class="quiet small" disabled data-help="Copia il testo della risposta negli appunti.">Copia testo</button>
+        </div>
+        <div id="chat-log" class="chat-log" role="log" aria-label="Messaggi della conversazione"></div>
+        <div class="run-state"><p id="run-status" role="status">Pronto.</p><span id="run-elapsed"></span></div>
+        <progress id="prompt-progress" max="100" aria-label="Elaborazione del prompt" hidden></progress>
+        <p id="empty-result">Qui compariranno testo, immagini e audio delle prove.</p>
+        <div id="artifact"></div>
+        <button id="toggle-source" type="button" class="quiet small" aria-pressed="false" hidden data-help="Mostra il Markdown originale della risposta senza renderizzarlo.">Mostra sorgente Markdown</button>
+        <div id="result" class="markdown" tabindex="0" aria-label="Risposta formattata" hidden></div>
+        <pre id="result-source" tabindex="0" aria-label="Testo della risposta" hidden></pre>
+        <ul id="references"></ul>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

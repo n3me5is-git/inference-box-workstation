@@ -1,0 +1,432 @@
+{
+  "engines": {
+    "prism": {
+      "path": "PrismML",
+      "verify": [
+        "runtime/llama-server.exe"
+      ],
+      "packages": [
+        {
+          "url": "https://github.com/n3me5is-git/pascal-inference-engines/releases/download/prism-qwen4-pascal-v0.1.1/prism-qwen4-win-x64-cuda124-sm61.zip",
+          "sha256": "36a4bb150804bdfaa71f9d6c6999996f95a525ad95f3f2e4948498b5129b3845",
+          "entry": "llama-server.exe",
+          "to": "runtime",
+          "up": 0
+        }
+      ]
+    },
+    "nemo": {
+      "path": "NeMo",
+      "verify": [
+        "runtime/bin/nemo-speech.exe"
+      ],
+      "packages": [
+        {
+          "url": "https://github.com/n3me5is-git/pascal-inference-engines/releases/download/nemo-speech-pascal-v0.3.1/nemo-speech-0.3.1-pascal-windows-x86_64-cuda.zip",
+          "sha256": "03bb7a17184c1d4ae20dd276ee1241341ed1fdae8e53ee4205b90744cd4f115c",
+          "entry": "nemo-speech.exe",
+          "to": "runtime",
+          "up": 1
+        }
+      ]
+    },
+    "audiocpp": {
+      "path": "AudioCPP",
+      "verify": [
+        "runtime/audiocpp_server.exe",
+        "runtime/audiocpp_cli.exe",
+        "runtime/model_specs/zonos3.json",
+        "runtime/model_specs/voxcpm2.json",
+        "runtime/cublas64_12.dll"
+      ],
+      "packages": [
+        {
+          "url": "https://github.com/n3me5is-git/pascal-media-engines/releases/download/candidate-49133552322/audio-win-x64-cuda124-sm61.zip",
+          "sha256": "d6945ea80e3ddb8475d2cbc643cf0a9d51edacda41947498512d3b630be914da",
+          "entry": "audiocpp_server.exe",
+          "to": "runtime",
+          "up": 0
+        },
+        {
+          "url": "https://github.com/n3me5is-git/pascal-media-engines/releases/download/candidate-49133552322/shared-cuda124-win-x64.zip",
+          "sha256": "9d6151895b929cf4bd386531c421ea4c5a2f7993d1d07509a84448f885e5b0cc",
+          "entry": "cublas64_12.dll",
+          "to": "runtime",
+          "up": 0
+        }
+      ]
+    },
+    "ffmpeg": {
+      "path": "FFmpeg",
+      "verify": [
+        "runtime/ffmpeg.exe",
+        "runtime/ffprobe.exe"
+      ],
+      "packages": [
+        {
+          "url": "https://github.com/buzlet/ffmpeg-nvenc-legacy/releases/download/v9.1-nv13.0-r1/ffmpeg-9.1-win64-gpl-nvenc13.0.zip",
+          "sha256": "09bf5bc61e6c3570c34bc335562eb13c1ff8d228ef3a4bf69737f193469d7c31",
+          "entry": "ffmpeg.exe",
+          "to": "runtime",
+          "up": 0
+        }
+      ]
+    },
+    "cloudflared": {
+      "path": "Cloudflared",
+      "verify": [
+        "cloudflared.exe"
+      ],
+      "packages": [
+        {
+          "url": "https://github.com/cloudflare/cloudflared/releases/download/2026.5.0/cloudflared-windows-amd64.exe",
+          "sha256": "f141cded099c239171ad2cea6fb5da0fdaa2bd36104c3074d883f9546519eba7",
+          "file": "cloudflared.exe"
+        }
+      ]
+    },
+    "strata": {
+      "path": "Strata",
+      "verify": [
+        "runtime/strata.exe",
+        "runtime/strata-vision.exe",
+        "control/strata-terminal-0.1.77-windows-x86_64/python/python.exe",
+        "control/strata-terminal-0.1.77-windows-x86_64/serve/server.py"
+      ],
+      "packages": [
+        {
+          "url": "https://github.com/n3me5is-git/Strata/releases/download/pascal-unified-v0.1.77.1/strata-pascal-unified-v0.1.77.1-windows-x64-cuda12.zip",
+          "sha256": "bf3a32822bad5135cb96005a5babcb11901513ef461fe3894a1e732033c8a177",
+          "entry": "strata.exe",
+          "to": ".",
+          "up": 1
+        }
+      ]
+    }
+  },
+  "models": {
+    "elephant-1": {
+      "engines": [],
+      "bundles": [],
+      "manual": "Prepare the causal OpenJEV GGUF from the model source via the documented conversion."
+    },
+    "joey-1": {
+      "engines": [],
+      "bundles": [],
+      "manual": "Prepare the causal OpenJEV GGUF from the model source via the documented conversion."
+    },
+    "qwen4-unsloth": {
+      "engines": [
+        "strata"
+      ],
+      "bundles": [
+        "qwen4-unsloth"
+      ],
+      "manual": "Prepare the tokenizer, native trunk, expert pack, expert profile and shared vision projector using the linked Strata and model sources."
+    },
+    "qwen4-atomicchat-xxs": {
+      "engines": [
+        "strata"
+      ],
+      "bundles": [
+        "qwen4-atomicchat-xxs"
+      ],
+      "manual": "Prepare the tokenizer, native trunk, expert pack, expert profile and shared vision projector using the linked Strata and model sources."
+    },
+    "bonsai-24k": {
+      "engines": [
+        "prism"
+      ],
+      "bundles": [
+        "bonsai-27b"
+      ]
+    },
+    "bonsai-9b": {
+      "engines": [
+        "prism"
+      ],
+      "bundles": [
+        "bonsai-9b"
+      ]
+    },
+    "gemma-e4b": {
+      "engines": [
+        "prism"
+      ],
+      "bundles": [
+        "gemma-e4b"
+      ]
+    },
+    "embeddinggemma-2": {
+      "engines": [
+        "prism",
+        "ffmpeg"
+      ],
+      "bundles": [
+        "embeddinggemma"
+      ]
+    },
+    "qwen3-embedding": {
+      "engines": [
+        "prism"
+      ],
+      "bundles": [
+        "qwen-embedding"
+      ]
+    },
+    "minicpm-ocr": {
+      "engines": [
+        "prism"
+      ],
+      "bundles": [
+        "minicpm"
+      ]
+    },
+    "whisperx-large-v3": {
+      "engines": [
+        "ffmpeg"
+      ],
+      "bundles": [],
+      "script": "whisperx"
+    },
+    "parakeet-v3": {
+      "engines": [
+        "nemo"
+      ],
+      "bundles": [
+        "parakeet",
+        "diarization"
+      ]
+    },
+    "nemotron-streaming": {
+      "engines": [
+        "nemo"
+      ],
+      "bundles": [
+        "nemotron"
+      ]
+    },
+    "zonos3-mini": {
+      "engines": [
+        "audiocpp"
+      ],
+      "bundles": [
+        "zonos"
+      ]
+    },
+    "voxcpm2": {
+      "engines": [
+        "audiocpp"
+      ],
+      "bundles": [
+        "vox"
+      ]
+    },
+    "z-image-turbo": {
+      "engines": [],
+      "bundles": [],
+      "manual": "Prepare the DP4A runtime and the exact GGUF, encoder and VAE files listed by the corresponding profile."
+    },
+    "z-image-turbo-dp4a": {
+      "engines": [],
+      "bundles": [],
+      "manual": "Prepare the DP4A runtime and the exact GGUF, encoder and VAE files listed by the corresponding profile."
+    },
+    "z-image-solordz-v2": {
+      "engines": [],
+      "bundles": [],
+      "manual": "Prepare the DP4A runtime and the exact GGUF, encoder and VAE files listed by the corresponding profile."
+    },
+    "qwen-image-turbo": {
+      "engines": [],
+      "bundles": [],
+      "manual": "Prepare the DP4A runtime and the exact GGUF, encoder and VAE files listed by the corresponding profile."
+    },
+    "qwen-image-chatrlabs": {
+      "engines": [],
+      "bundles": [],
+      "manual": "Prepare the DP4A runtime and the exact GGUF, encoder and VAE files listed by the corresponding profile."
+    },
+    "flux2-klein": {
+      "engines": [],
+      "bundles": [],
+      "manual": "Prepare the DP4A runtime and the exact GGUF, encoder and VAE files listed by the corresponding profile."
+    },
+    "ace-step-1.5": {
+      "engines": [],
+      "bundles": [],
+      "manual": "Prepare HOT-Step and the corresponding public checkpoint package, plus its shared index and ancillary assets."
+    },
+    "stable-audio-3": {
+      "engines": [],
+      "bundles": [],
+      "manual": "Prepare HOT-Step and the corresponding public checkpoint package, plus its shared index and ancillary assets."
+    },
+    "minimax-music-3": {
+      "engines": [],
+      "bundles": [],
+      "manual": "Prepare HOT-Step and the corresponding public checkpoint package, plus its shared index and ancillary assets."
+    },
+    "roformer-hyperace-v2": {
+      "engines": [
+        "ffmpeg"
+      ],
+      "bundles": [],
+      "script": "audio"
+    },
+    "mel-band-roformer-deux": {
+      "engines": [
+        "ffmpeg"
+      ],
+      "bundles": [],
+      "script": "audio"
+    },
+    "roformer-leap-instrumental": {
+      "engines": [
+        "ffmpeg"
+      ],
+      "bundles": [],
+      "script": "audio"
+    },
+    "mossformer2-se-48k": {
+      "engines": [
+        "ffmpeg",
+        "audiocpp"
+      ],
+      "bundles": [],
+      "script": "audio"
+    },
+    "mossformer2-ss-16k": {
+      "engines": [
+        "ffmpeg",
+        "audiocpp"
+      ],
+      "bundles": [],
+      "script": "audio"
+    },
+    "roformer-denoiser": {
+      "engines": [
+        "ffmpeg"
+      ],
+      "bundles": [],
+      "script": "audio"
+    }
+  },
+  "bundles": {
+    "bonsai-27b": {
+      "path": "LLM/bonsai-27b",
+      "repo": "prism-ml/Ternary-Bonsai-2.5-27B-GGUF",
+      "revision": "28a7093cc25bc151cc2b284c5570f12ce343fdcf",
+      "files": {
+        "Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf": "Ternary-Bonsai-2.5-27B-PTQ1_0-mtp.gguf",
+        "Ternary-Bonsai-2.5-27B-mmproj-Q8_0.gguf": "Ternary-Bonsai-2.5-27B-mmproj-Q8_0.gguf"
+      }
+    },
+    "bonsai-9b": {
+      "path": "LLM/bonsai-9b",
+      "repo": "prism-ml/Ternary-Bonsai-2-9B-GGUF",
+      "revision": "82265ccc78ddaac4700286a35e9badcc32376dd9",
+      "files": {
+        "Ternary-Bonsai-2-9B-PQ2_0-MTP-Q8_0.gguf": "Ternary-Bonsai-2-9B-PQ2_0-MTP-Q8_0.gguf",
+        "Ternary-Bonsai-2-9B-mmproj-Q8_0.gguf": "Ternary-Bonsai-2-9B-mmproj-Q8_0.gguf"
+      }
+    },
+    "gemma-e4b": {
+      "path": "LLM/gemma-e4b",
+      "repo": "ente-ai/gemma-4-E4B-it-GGUF",
+      "revision": "f0089e04ac8494e513619d18b44c829c6b815440",
+      "files": {
+        "gemma-4-E4B-it-Q4_K_M.gguf": "gemma-4-E4B-it-Q4_K_M.gguf",
+        "mmproj-F16.gguf": "gemma-4-E4B-mmproj.gguf",
+        "mtp-gemma-4-E4B-it.gguf": "mtp-gemma-4-E4B-it.gguf"
+      }
+    },
+    "embeddinggemma": {
+      "path": "Embeddings/embeddinggemma-2",
+      "repo": "ggml-org/embeddinggemma-2-GGUF",
+      "revision": "6ea3e3a309d12a4779cfda98b8c19800d2d5da71",
+      "files": {
+        "embeddinggemma-2-Q8_0.gguf": "embeddinggemma-2-Q8_0.gguf",
+        "mmproj-embeddinggemma-2-Q8_0.gguf": "mmproj-embeddinggemma-2-Q8_0.gguf"
+      }
+    },
+    "qwen-embedding": {
+      "path": "Embeddings/qwen3-0.6b",
+      "repo": "Qwen/Qwen3-Embedding-0.6B-GGUF",
+      "revision": "370f27d7550e0def9b39c1f16d3fbaa13aa67728",
+      "files": {
+        "Qwen3-Embedding-0.6B-Q8_0.gguf": "Qwen3-Embedding-0.6B-Q8_0.gguf"
+      }
+    },
+    "minicpm": {
+      "path": "OCR/minicpm",
+      "repo": "openbmb/MiniCPM-OCR-1.0-gguf",
+      "revision": "0133ad8db635210441a55dcf421e25bfb9915142",
+      "files": {
+        "MiniCPM-OCR-1_0-Q8_0.gguf": "MiniCPM-OCR-1_0-Q8_0.gguf",
+        "mmproj-model-f16-4x.gguf": "mmproj-model-f16-4x.gguf"
+      }
+    },
+    "parakeet": {
+      "path": "STT/parakeet-v3",
+      "repo": "nvidia/parakeet-tdt-0.6b-v3",
+      "revision": "541d1f99c6b0c3cd0b11a95167540bb8edefd82b",
+      "files": {
+        "parakeet-tdt-0.6b-v3.q8_0.gguf": "parakeet-tdt-0.6b-v3.q8_0.gguf"
+      }
+    },
+    "diarization": {
+      "path": "STT/parakeet-v3",
+      "repo": "nvidia/Nemotron-3-Diarization",
+      "revision": "52a432672732425e4c19765b9fec9b5810e6f4ba",
+      "files": {
+        "Nemotron-3-Diarization.q8_0.gguf": "Nemotron-3-Diarization.q8_0.gguf"
+      }
+    },
+    "nemotron": {
+      "path": "STT/nemotron-streaming",
+      "repo": "nvidia/nemotron-3.5-asr-streaming-0.6b",
+      "revision": "ea30d66debe3740a08b573244286791d423d6b3e",
+      "files": {
+        "nemotron-3.5-asr-streaming-0.6b.q8_0.gguf": "nemotron-3.5-asr-streaming-0.6b.q8_0.gguf"
+      }
+    },
+    "vox": {
+      "path": "TTS/voxcpm2",
+      "repo": "NANI-Nithin/VoxCPM2-GGUF",
+      "revision": "1f197fa3a609b133b214c58acc9b68bc3e01df08",
+      "files": {
+        "voxcpm2-Q5_K.gguf": "voxcpm2-Q5_K.gguf"
+      }
+    },
+    "zonos": {
+      "path": "TTS/zonos3-mini",
+      "repo": "Zyphra/ZONOS3-Mini",
+      "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+      "files": {
+        "gguf/backbone-ptq.gguf": "backbone-ptq.gguf",
+        "gguf/spk-encoder.gguf": "spk-encoder.gguf",
+        "gguf/zac-keep2.gguf": "zac-keep2.gguf",
+        "gguf/voices/Italian/Ginevra_it_F_1.embedding.npy": "Ginevra_it_F_1.embedding.npy"
+      }
+    },
+    "qwen4-unsloth": {
+      "path": "LLM/qwen4-unsloth",
+      "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+      "files": {
+        "UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-0001-of-00002.gguf": "Qwen4-35B-A3B-UD-IQ2_XXS-0001-of-00002.gguf",
+        "UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-0002-of-00002.gguf": "Qwen4-35B-A3B-UD-IQ2_XXS-0002-of-00002.gguf"
+      }
+    },
+    "qwen4-atomicchat-xxs": {
+      "path": "LLM/qwen4-atomicchat-xxs",
+      "repo": "AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+      "revision": "dbc6fe05b1d4f517c2a7f166f092b7ff91c844fd",
+      "files": {
+        "Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00001-of-00002.gguf": "Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00001-of-00002.gguf",
+        "Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00002-of-00002.gguf": "Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00002-of-00002.gguf"
+      }
+    }
+  }
+}

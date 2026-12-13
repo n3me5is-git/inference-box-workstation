@@ -1,0 +1,38 @@
+.help-field {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 7px;
+}
+.help-field:has(> [hidden]) { display: none; }
+.help-field > label { min-width: 0; }
+.help-trigger {
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: #21497d;
+  background: #eaf2fe;
+  border: 1px solid #cbdcf5;
+  border-radius: 50%;
+  font: 700 13px/1 system-ui, sans-serif;
+}
+.help-trigger:hover, .help-trigger:focus-visible { background: #dceaff; color: #142e52; }
+.control-help {
+  position: fixed;
+  z-index: 20;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #142e52;
+  color: #fff;
+  box-shadow: 0 4px 16px #11306145;
+  font: 13px/1.45 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+@media (pointer: coarse) {
+  .help-trigger { width: 44px; height: 44px; min-height: 44px; }
+}

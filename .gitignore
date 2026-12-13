@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+build/
+dist/
+*.spec
+*.zip
+*.exe
+settings.local.json
+state/
+artifacts/
+*.log
