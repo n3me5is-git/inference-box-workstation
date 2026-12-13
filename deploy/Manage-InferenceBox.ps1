@@ -11,6 +11,7 @@ param(
     [ValidatePattern('^v\d+\.\d+\.\d+(-[a-zA-Z0-9.]+)?$')] [string] $Release,
     [ValidatePattern('^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$')] [string] $Repository = 'n3me5is-git/inference-box-workstation',
     [string] $Manifest = (Join-Path $PSScriptRoot 'pascal-catalog.json'),
+    [switch] $PascalDefaults,
     [switch] $List,
     [switch] $Plan
 )
@@ -71,7 +72,13 @@ $planRecord = [ordered]@{
     mode = $Mode; root = $Root; data_root = $DataRoot; fast_root = $FastRoot
     release = $Release; models = $wanted; engines = $engineIds; disable = $disable
     manual = @($wanted | Where-Object { $catalog.models[$_].Contains('manual') })
+    local_conversion = @($wanted | Where-Object { $catalog.models[$_].script -eq 'strata' })
 }
+$preset = @{
+    idle_seconds=600; gpu_resident_limit=2; gpu_reserve_mib=300
+    ram_reserve_mib=1024; queue_limit=32; stt_request_limit_mib=512
+}
+if ($PascalDefaults -and $Mode -eq 'Install') { $planRecord.settings_defaults = $preset }
 if ($Plan -or -not $PSCmdlet.ShouldProcess($Root, "$Mode Inference Box")) {
     [pscustomobject]$planRecord
     return
@@ -195,6 +202,54 @@ function Get-ProfilePath([string] $Path) {
     throw "Unsupported asset path in profile: $Path"
 }
 
+function Initialize-StrataPacks([string[]] $Ids, [string] $Scratch) {
+    $needed = @()
+    foreach ($id in $Ids) {
+        $family = Join-Path $Root "Models/LLM/$id"
+        $trunk = Join-Path $family 'strata/trunk40.gguf'
+        $pack = Join-Path $family 'strata/pack'
+        if ((Test-Path -LiteralPath $trunk -PathType Leaf) -and
+            (Test-Path -LiteralPath (Join-Path $pack 'index.txt') -PathType Leaf) -and
+            (Test-Path -LiteralPath (Join-Path $pack 'dense.bin') -PathType Leaf)) { continue }
+        $needed += $id
+    }
+    if (!$needed) { return }
+    $source = $catalog.strata_pack_source
+    $archive = Join-Path $Scratch 'strata-tools.zip'
+    $directory = Join-Path $Scratch 'strata-tools'
+    Get-VerifiedFile $source.url $archive $source.sha256
+    Expand-Archive -LiteralPath $archive -DestinationPath $directory
+    $rootSource = @(Get-ChildItem -LiteralPath $directory -Directory)
+    if ($rootSource.Count -ne 1) { throw 'Unexpected Strata tools archive layout.' }
+    $tools = Join-Path $rootSource[0].FullName 'terminal/tools'
+    $venv = Join-Path $Scratch 'strata-python'
+    & py -3.12 -m venv $venv
+    if ($LASTEXITCODE) { throw 'Install Python 3.12 to generate the local Strata packs.' }
+    $python = Join-Path $venv 'Scripts/python.exe'
+    & $python -m pip install --no-cache-dir 'numpy==2.2.6'
+    if ($LASTEXITCODE) { throw 'Unable to install the Strata converter dependencies.' }
+    foreach ($id in $needed) {
+        $family = Join-Path $Root "Models/LLM/$id"
+        $shards = @($catalog.bundles[$id].files.Values | Where-Object { $_ -like '*-00001-of-00002.gguf' })
+        if ($shards.Count -ne 1) { throw "Expected one first GGUF shard for $id." }
+        $folder = Join-Path $family 'strata'
+        $trunk = Join-Path $folder 'trunk40.gguf'
+        $pack = Join-Path $folder 'pack'
+        New-Folder $folder
+        if (!(Test-Path -LiteralPath $trunk -PathType Leaf)) {
+            $temporary = Join-Path $folder 'trunk40.download.gguf'
+            & $python (Join-Path $tools 'qwen4_split_gguf.py') --gguf (Join-Path $family $shards[0]) --out $temporary
+            if ($LASTEXITCODE -or !(Test-Path -LiteralPath $temporary -PathType Leaf)) { throw "Strata trunk conversion failed for $id." }
+            [IO.File]::Move($temporary, $trunk, $false)
+        }
+        & $python (Join-Path $tools 'iq_pack.py') --gguf $trunk --out $pack --compat-bf16
+        if ($LASTEXITCODE) { throw "Strata expert pack conversion failed for $id." }
+        Set-Content -LiteralPath (Join-Path $folder 'SOURCE.txt') -Value @(
+            $source.url, "SHA-256 $($source.sha256)", "Source shard: $($shards[0])"
+        ) -Encoding utf8
+    }
+}
+
 $exe = Join-Path $physicalHome 'InferenceBox/InferenceBox.exe'
 if (Get-Process -Name InferenceBox -ErrorAction SilentlyContinue | Where-Object { $_.Path -ieq $exe -or $_.Path -ieq (Join-Path $localHome 'InferenceBox/InferenceBox.exe') }) {
     throw 'Exit Inference Box from the tray before changing this installation.'
@@ -229,7 +284,8 @@ try {
     $sources = @{}
     foreach ($id in $bundles) {
         $bundle = $catalog.bundles[$id]
-        $destination = Get-RelativePath (Join-Path $Root 'Models') $bundle.path
+        $bundleRoot = if ($bundle.root -eq 'Engines') { 'Engines' } else { 'Models' }
+        $destination = Get-RelativePath (Join-Path $Root $bundleRoot) $bundle.path
         $base = "https://huggingface.co/$($bundle.repo)"
         $metadata = Invoke-RestMethod -Uri "https://huggingface.co/api/models/$($bundle.repo)/revision/$($bundle.revision)?blobs=true" -TimeoutSec 30
         $references = @("$base/tree/$($bundle.revision)")
@@ -245,6 +301,27 @@ try {
     }
     foreach ($destination in $sources.Keys) {
         Set-Content -LiteralPath (Join-Path $destination 'SOURCE.txt') -Value $sources[$destination] -Encoding utf8
+    }
+    foreach ($id in $wanted) {
+        foreach ($resource in $catalog.models[$id].resources) {
+            $source = Get-RelativePath (Join-Path (Split-Path -Parent $PSScriptRoot) 'resources') $resource.file
+            if ((Get-FileHash -LiteralPath $source).Hash -ine $resource.sha256) { throw "Resource hash mismatch for $id." }
+            $destination = Get-RelativePath (Join-Path $Root 'Models') $resource.to
+            if (!(Test-Path -LiteralPath $destination -PathType Leaf)) {
+                New-Folder (Split-Path -Parent $destination)
+                Copy-Item -LiteralPath $source -Destination $destination
+            }
+        }
+    }
+    $strata = @($wanted | Where-Object { $catalog.models[$_].script -eq 'strata' })
+    Initialize-StrataPacks $strata $scratch
+    foreach ($row in $profiles | Where-Object id -in $strata) {
+        $original = $row.engine_config.vision.mmproj
+        if (!(Test-Path -LiteralPath (Get-ProfilePath $original) -PathType Leaf)) {
+            $projector = '{models}/LLM/qwen4-unsloth/mmproj-BF16.gguf'
+            $row.assets = @($row.assets | ForEach-Object { if ($_ -eq $original) { $projector } else { $_ } })
+            $row.engine_config.vision.mmproj = $projector
+        }
     }
     foreach ($profile in $profiles | Where-Object id -in $wanted) {
         $recipe = $catalog.models[$profile.id]
@@ -299,7 +376,9 @@ try {
     if ($check.ExitCode) { throw "Configuration check failed ($($check.ExitCode))." }
     $settingsFile = Join-Path $physicalHome 'state/settings.json'
     $settings = $null
-    if ((Test-Path -LiteralPath $settingsFile -PathType Leaf) -and ($enable -or $disable)) {
+    if ($PascalDefaults -and $Mode -eq 'Install' -and !(Test-Path -LiteralPath $settingsFile)) {
+        $settings = $preset
+    } elseif ((Test-Path -LiteralPath $settingsFile -PathType Leaf) -and ($enable -or $disable)) {
         $settings = Get-Content -LiteralPath $settingsFile -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
         foreach ($id in ($enable + $disable)) {
             if ($settings.model_overrides -and $settings.model_overrides[$id]) {
@@ -343,7 +422,10 @@ try {
             )
         }
         [IO.File]::Move($candidate, $profileFile, $true)
-        if ($settings) { Write-JsonFile $settingsFile $settings }
+        if ($settings) {
+            New-Folder (Split-Path -Parent $settingsFile)
+            Write-JsonFile $settingsFile $settings
+        }
         $shortcut.Save()
         Write-JsonFile $selectionFile $newSelection
     } catch {

@@ -1,6 +1,19 @@
 # Installazione di Inference Box su una workstation Windows
 
-Occorrono Windows x64, PowerShell 7.2 o successivo, spazio per i modelli selezionati e driver NVIDIA compatibili con le build CUDA riportate nel catalogo. WhisperX e separazione vocale richiedono anche Python 3.12 con il launcher `py`. I pesi provengono dai rispettivi autori e seguono le relative licenze. Alcuni possono richiedere condizioni o account separati.
+Occorrono Windows x64, PowerShell 7.2 o successivo, spazio per i modelli selezionati e driver NVIDIA compatibili con le build CUDA riportate nel catalogo. WhisperX, separazione vocale e conversione Qwen4 per Strata richiedono anche Python 3.12 con il launcher `py`. I pesi provengono dai rispettivi autori e seguono le relative licenze. Alcuni possono richiedere condizioni o account separati.
+
+## Wizard da terminale
+
+```powershell
+.\deploy\Setup-InferenceBox.ps1
+.\deploy\Setup-InferenceBox.ps1 -Root 'C:\Inference Box' -DataRoot 'D:\Inference Box Data'
+```
+
+Il menu mostra installazione o aggiornamento, riepilogo, avvio e rimozione dell'app. Usa le **frecce** per navigare, **Spazio** per cambiare le spunte, **Invio** per vedere il piano ed **Esc** per annullare. In aggiornamento le spunte partono dalla selezione salvata. Togliendo una spunta disabiliti il profilo e conservi i pesi. La rimozione guidata elimina l'app e i suoi collegamenti dopo conferma. Motori, modelli e configurazione restano disponibili per reinstallarla.
+
+Una nuova installazione dal wizard propone 600 secondi di inattività, fino a due worker GPU residenti e riserve da 300 MiB di VRAM e 1.024 MiB di RAM. Accesso e chiavi seguono le impostazioni iniziali dell'app. Passa `-SkipPascalDefaults` per usare tutti i valori di fabbrica. Il wizard conserva la configurazione delle installazioni esistenti.
+
+`-Action Install -SelectedModels bonsai-9b,whisperx-large-v3 -Plan` simula la selezione senza chiedere input alla console. Per scegliere una release diversa aggiungi `-Release`.
 
 ## Installare, modificare e aggiornare
 
@@ -13,7 +26,7 @@ $setup = '.\deploy\Manage-InferenceBox.ps1'
 & $setup -Mode Prepare -List
 & $setup -Mode Prepare -Root $root -Models bonsai-9b,embeddinggemma-2 -Components ffmpeg -Plan
 & $setup -Mode Prepare -Root $root -Models bonsai-9b,embeddinggemma-2 -Components ffmpeg
-& $setup -Mode Install -Root $root -Release v0.1.0-preview.56 -Models bonsai-9b,embeddinggemma-2 -Components ffmpeg
+& $setup -Mode Install -Root $root -Release v0.1.0-preview.58 -Models bonsai-9b,embeddinggemma-2 -Components ffmpeg
 
 # Installazione gestita già presente. Chiudere prima l’app dalla tray.
 & $setup -Mode Update -Root $root -Models parakeet-v3 -DisableModels embeddinggemma-2 -Plan
@@ -26,7 +39,9 @@ $setup = '.\deploy\Manage-InferenceBox.ps1'
 - **Plan** mostra i percorsi, le dipendenze e i modelli da predisporre a mano. Legge il manifest locale senza creare cartelle, scaricare file, lanciare processi o creare collegamenti. **WhatIf** fornisce la stessa anteprima tramite PowerShell.
 - **Components** può aggiungere FFmpeg e cloudflared a un’installazione con qualsiasi selezione di modelli. Il tunnel si abilita nella console dopo aver configurato le credenziali.
 
-Il catalogo distingue i profili automatici, parziali e manuali. Per Qwen4 lo script scarica il motore Strata Pascal e gli shard GGUF. Il pack degli esperti, il profilo di residenza, il tokenizer e il proiettore richiedono un passaggio separato. Per questi ultimi, usa i percorsi `assets` di [workstation.json](../profiles/workstation.json) e la [provenienza registrata](../deploy/workstation-sources.json). Per esempio, un profilo Strata richiede la conversione e il pack di esperti oltre agli shard pubblicati. I profili immagine richiedono la build DP4A e i relativi pesi, VAE ed encoder. Per HOT-Step predisponi anche `Models/Music/runtime-index` secondo il layout dell’engine. Dopo aver copiato gli asset, passa il modello a `Install` o `Update`. I modelli privi di tutti gli asset dichiarati ricevono un errore con i percorsi mancanti.
+Il catalogo distingue profili riproducibili, parziali e manuali. Per Qwen4 lo script scarica Strata Pascal, shard, tokenizer e proiettore. Il trunk e il pack vengono generati sul disco veloce e il ranking predefinito proviene da [resources/strata](../resources/strata). La schermata del piano distingue la conversione locale dai download. Durante la prima conversione serve spazio aggiuntivo per conservare shard e trunk.
+
+Per i profili parziali il wizard scarica le risorse con fonte verificata. Segnala esplicitamente le altre, per esempio il runtime immagine DP4A esatto. HOT-Step richiede anche il suo indice `Models/Music/runtime-index` e System One i GGUF causali OpenJEV. I percorsi etichettati come `assets` e le fonti pubbliche sono nei [profili](../profiles/workstation.json) e nell'[inventario delle provenienze](../deploy/workstation-sources.json).
 
 ## Layout su un solo disco o su più dischi
 
@@ -40,7 +55,7 @@ Il catalogo distingue i profili automatici, parziali e manuali. Per Qwen4 lo scr
 
 ```powershell
 & $setup -Mode Install -Root 'C:\Inference Box' -DataRoot 'D:\Inference Box Data' `
-    -FastRoot 'C:\Inference Box' -Release v0.1.0-preview.56 -Models bonsai-9b -Plan
+    -FastRoot 'C:\Inference Box' -Release v0.1.0-preview.58 -Models bonsai-9b -Plan
 ```
 
 Rimuovi `-Plan` quando hai verificato il piano e puoi scrivere nelle radici scelte. Se `-DataRoot` e `-FastRoot` mancano, entrambi coincidono con `-Root`. Le junction sono collegamenti a directory NTFS, quindi i file hanno una sola copia fisica e i profili continuano a usare percorsi relativi alla radice logica. I percorsi di esempio sotto la radice di C possono richiedere permessi di scrittura espliciti. Imposta `-FastRoot` a una directory su SSD NVMe per i Qwen4 con streaming dal disco, anche se la radice dati è su un disco più lento. Il proiettore condiviso tra Unsloth e AtomicChat rimane sul volume veloce.

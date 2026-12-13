@@ -120,18 +120,36 @@
         "strata"
       ],
       "bundles": [
-        "qwen4-unsloth"
+        "qwen4-unsloth",
+        "qwen4-projector",
+        "qwen4-tokenizer"
       ],
-      "manual": "Prepare the tokenizer, native trunk, expert pack, expert profile and shared vision projector using the linked Strata and model sources."
+      "script": "strata",
+      "resources": [
+        {
+          "file": "strata/qwen4-unsloth-expert-profile.bin",
+          "to": "LLM/qwen4-unsloth/strata/expert-profile.bin",
+          "sha256": "f51e3cf4cc9abb725f765a58c0035e601f9121df73dad0b7729edbbf9599f463"
+        }
+      ]
     },
     "qwen4-atomicchat-xxs": {
       "engines": [
         "strata"
       ],
       "bundles": [
-        "qwen4-atomicchat-xxs"
+        "qwen4-atomicchat-xxs",
+        "qwen4-projector",
+        "qwen4-tokenizer"
       ],
-      "manual": "Prepare the tokenizer, native trunk, expert pack, expert profile and shared vision projector using the linked Strata and model sources."
+      "script": "strata",
+      "resources": [
+        {
+          "file": "strata/qwen4-atomicchat-xxs-expert-profile.bin",
+          "to": "LLM/qwen4-atomicchat-xxs/strata/expert-profile.bin",
+          "sha256": "ff1b29cc590c77a18b53e98be6c4df166377c3a9c87631dd9ce089c466be94b7"
+        }
+      ]
     },
     "bonsai-24k": {
       "engines": [
@@ -224,33 +242,54 @@
     },
     "z-image-turbo": {
       "engines": [],
-      "bundles": [],
-      "manual": "Prepare the DP4A runtime and the exact GGUF, encoder and VAE files listed by the corresponding profile."
+      "bundles": [
+        "z-image-unet",
+        "z-image-vae",
+        "shared-qwen-encoder"
+      ],
+      "manual": "Install the exact Stable Diffusion.cpp Pascal DP4A runtime registered in workstation-sources.json."
     },
     "z-image-turbo-dp4a": {
       "engines": [],
-      "bundles": [],
-      "manual": "Prepare the DP4A runtime and the exact GGUF, encoder and VAE files listed by the corresponding profile."
+      "bundles": [
+        "z-image-unet",
+        "z-image-vae",
+        "shared-qwen-encoder"
+      ],
+      "manual": "Install the exact Stable Diffusion.cpp Pascal DP4A runtime registered in workstation-sources.json."
     },
     "z-image-solordz-v2": {
       "engines": [],
-      "bundles": [],
-      "manual": "Prepare the DP4A runtime and the exact GGUF, encoder and VAE files listed by the corresponding profile."
+      "bundles": [
+        "solordz",
+        "z-image-vae"
+      ],
+      "manual": "Install the exact Stable Diffusion.cpp Pascal DP4A runtime registered in workstation-sources.json."
     },
     "qwen-image-turbo": {
       "engines": [],
-      "bundles": [],
-      "manual": "Prepare the DP4A runtime and the exact GGUF, encoder and VAE files listed by the corresponding profile."
+      "bundles": [
+        "qwen-image-turbo",
+        "qwen-image-companions"
+      ],
+      "manual": "Install the exact Stable Diffusion.cpp Pascal DP4A runtime registered in workstation-sources.json."
     },
     "qwen-image-chatrlabs": {
       "engines": [],
-      "bundles": [],
-      "manual": "Prepare the DP4A runtime and the exact GGUF, encoder and VAE files listed by the corresponding profile."
+      "bundles": [
+        "chatr-image",
+        "chatr-image-lora",
+        "qwen-image-companions"
+      ],
+      "manual": "Install the exact Stable Diffusion.cpp Pascal DP4A runtime registered in workstation-sources.json."
     },
     "flux2-klein": {
       "engines": [],
-      "bundles": [],
-      "manual": "Prepare the DP4A runtime and the exact GGUF, encoder and VAE files listed by the corresponding profile."
+      "bundles": [
+        "flux-vae",
+        "shared-qwen-encoder"
+      ],
+      "manual": "Install the exact Stable Diffusion.cpp Pascal DP4A runtime registered in workstation-sources.json. Also provide the FLUX.2 Klein Q4_K_M generator."
     },
     "ace-step-1.5": {
       "engines": [],
@@ -427,6 +466,106 @@
         "Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00001-of-00002.gguf": "Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00001-of-00002.gguf",
         "Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00002-of-00002.gguf": "Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS-00002-of-00002.gguf"
       }
+    },
+    "qwen4-projector": {
+      "path": "LLM/qwen4-unsloth",
+      "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+      "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+      "files": {
+        "mmproj-BF16.gguf": "mmproj-BF16.gguf"
+      }
+    },
+    "qwen4-tokenizer": {
+      "path": "Strata/tokenizer",
+      "repo": "Qwen/Qwen4-35B-A3B",
+      "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+      "files": {
+        "tokenizer-compat/tokenizer.json": "tokenizer.json",
+        "tokenizer-compat/tokenizer_config.json": "tokenizer_config.json",
+        "tokenizer-compat/chat_template.jinja": "chat_template.jinja",
+        "tokenizer-compat/merges.txt": "merges.txt",
+        "tokenizer-compat/vocab.json": "vocab.json"
+      },
+      "root": "Engines"
+    },
+    "z-image-unet": {
+      "path": "Image/z-image-turbo",
+      "repo": "leejet/Z-Image-Turbo-GGUF",
+      "revision": "c61c0e422dc8b541b7548cf33a4ef8302b0f8085",
+      "files": {
+        "z_image_turbo-Q4_K.gguf": "z_image_turbo-Q4_K.gguf"
+      }
+    },
+    "z-image-vae": {
+      "path": "Image/z-image-turbo",
+      "repo": "Comfy-Org/z_image_turbo",
+      "revision": "6fc90a3b1b653e935a0d175e260736de25b84df5",
+      "files": {
+        "split_files/vae/ae.safetensors": "ae.safetensors"
+      }
+    },
+    "shared-qwen-encoder": {
+      "path": "Image/shared",
+      "repo": "manishdashsharma/flux2-klein-4b-gguf",
+      "revision": "37899b123f28719962abcbd2a259eef6fd28c787",
+      "files": {
+        "Qwen3-4B-Q4_K_S.gguf": "Qwen3-4B-Q4_K_S.gguf"
+      }
+    },
+    "solordz": {
+      "path": "Image/z-image-solordz-v2",
+      "repo": "gimly13/z-image-solordz-v2-gguf",
+      "revision": "d17c7ca2aa7a4dca58ef7b228fcdd4934d615a3c",
+      "files": {
+        "zit_SoLordZ_v2-Q4_K.gguf": "zit_SoLordZ_v2-Q4_K.gguf",
+        "clip/Qwen3-4b-SoLordZ-Q4_K_M.gguf": "Qwen3-4b-SoLordZ-Q4_K_M.gguf"
+      }
+    },
+    "qwen-image-turbo": {
+      "path": "Image/qwen-image-2.1-turbo",
+      "repo": "unsloth/Qwen-Image-2.1-Turbo-GGUF",
+      "revision": "bd53e520a64472adaff780da0b2f2d7eb1605e30",
+      "files": {
+        "qwen-image-2.1-turbo-Q4_K_M.gguf": "qwen-image-2.1-turbo-Q4_K_M.gguf"
+      }
+    },
+    "qwen-image-companions": {
+      "path": "Image/qwen-image-2.1-turbo",
+      "repo": "off-grid-ai/Qwen-Image-2.1-Companions-GGUF",
+      "revision": "81c1dfb1232f723dc24e31dafed3f96b8df356c9",
+      "files": {
+        "Qwen3VL-8B-Instruct-Q4_K_M.gguf": "Qwen3VL-8B-Instruct-Q4_K_M.gguf",
+        "qwen_image_2.1_vae_bf16.safetensors": "qwen_image_2.1_vae_bf16.safetensors"
+      }
+    },
+    "chatr-image": {
+      "path": "Image/qwen-image-2.1-chatrlabs",
+      "repo": "chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized",
+      "revision": "79d823a994650dd1d9ba3222f2950a4cc088570a",
+      "files": {
+        "qwen-image-2.1-step90000-Q4_K_M.gguf": "qwen-image-2.1-step90000-Q4_K_M.gguf"
+      }
+    },
+    "chatr-image-lora": {
+      "path": "Image/qwen-image-2.1-chatrlabs",
+      "repo": "chatrlabs/Qwen-Image-2.1-Uncensored-Omni-LoRA-v0.1",
+      "revision": "63a5339deed64c829baef5600c8c199c64d18a58",
+      "files": {
+        "chatrlabs-omni-turbo-8step-fp32.safetensors": "chatrlabs-omni-turbo-8step-fp32.safetensors",
+        "chatrlabs-omni-turbo-4step-fp32.safetensors": "chatrlabs-omni-turbo-4step-fp32.safetensors"
+      }
+    },
+    "flux-vae": {
+      "path": "Image/flux2-klein-4b",
+      "repo": "Comfy-Org/Flux-2-Klein-4B",
+      "revision": "5b3abca5c0dc1ecd4eaf3340868d09063fc1c965",
+      "files": {
+        "split_files/vae/flux2-vae.safetensors": "flux2-vae.safetensors"
+      }
     }
+  },
+  "strata_pack_source": {
+    "url": "https://codeload.github.com/n3me5is-git/Strata/zip/954910cc942ee7592931bbc69ff07fafb6d57e85",
+    "sha256": "8b3fd33ee069d36592b09945cc6c0d607b7864e34dcc924d437d9086c691bb89"
   }
 }
