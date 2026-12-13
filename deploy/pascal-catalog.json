@@ -142,12 +142,12 @@
     "elephant-1": {
       "engines": [],
       "bundles": [],
-      "manual": "Prepare the causal OpenJEV GGUF from the model source via the documented conversion."
+      "manual": "Provide the causal OpenJEV GGUF. See resources/model-sources.md for the source, conversion reference and installed SHA-256."
     },
     "joey-1": {
       "engines": [],
       "bundles": [],
-      "manual": "Prepare the causal OpenJEV GGUF from the model source via the documented conversion."
+      "manual": "Provide the causal OpenJEV GGUF. See resources/model-sources.md for the upstream weights and installed SHA-256."
     },
     "qwen4-unsloth": {
       "engines": [
@@ -330,7 +330,14 @@
         "flux-vae",
         "shared-qwen-encoder"
       ],
-      "manual": "Provide the exact FLUX.2 Klein Q4_K_M generator used by this profile."
+      "downloads": [
+        {
+          "url": "https://huggingface.co/unsloth/FLUX.2-klein-4B-GGUF/resolve/a09d5bb51ac4000ccd9643d10e9db3ed14200508/flux-2-klein-4b-Q4_K_M.gguf",
+          "sha256": "0b25d143c8469b342bc5af3bce92b783bf6b0636d285f7b2f75e38af63af9a15",
+          "size": 2604311104,
+          "to": "Image/flux2-klein-4b/flux-2-klein-4b-Q4_K_M.gguf"
+        }
+      ]
     },
     "ace-step-1.5": {
       "engines": [

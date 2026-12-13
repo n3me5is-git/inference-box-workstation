@@ -93,6 +93,8 @@ main { min-width: 0; }
 .model-list .list-button:hover { background: #f4f7ff; }
 .model-list .list-button[aria-current=true] { background: var(--tint); border-left-color: var(--blue); }
 .model-list .list-button:last-child { border-bottom-color: transparent; }
+.service-option { font-weight: 600; }
+.service-option:focus-visible { outline-offset: -3px; }
 .list-button span:first-child { overflow-wrap: anywhere; }
 .list-button small { font-weight: 400; color: var(--muted); overflow-wrap: anywhere; }
 .profile-head { padding: 20px 21px 14px; display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; }
@@ -193,8 +195,10 @@ legend { font-size: 13px; padding: 0 4px; font-weight: 650; }
   .nav-group, .rail-state, .topbar { display: none; }
   .main-inner { padding: 17px 12px 28px; }
   .workspace { grid-template-columns: 1fr; }
-  .model-browser { display: none; }
-  .mobile-model { display: block; padding: 11px 12px; }
+  .browser-head .model-filters { width: 100%; flex-wrap: nowrap; overflow-x: auto; }
+  .model-filters button { flex: 0 0 auto; }
+  .mobile-model { display: grid; padding: 11px 12px; }
+  .model-list .profile-option { display: none; }
   .view button, .dialog-head button, .dialog-body button, .dialog-footer button { min-height: 44px; }
   .context-grid input, .mobile-model select { min-height: 44px; }
   .key-row { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-block: 12px; }

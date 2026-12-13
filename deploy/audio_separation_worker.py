@@ -2,6 +2,7 @@
 
 import argparse
 from hashlib import sha256
+from math import prod
 import os
 from pathlib import Path
 import shutil
@@ -33,6 +34,7 @@ def decode(args, destination):
 
 
 def install_hyperace():
+    import torch
     from audio_separator.separator.uvr_lib_v5.roformer import bs_roformer
 
     path = Path(__file__).with_name("hyperace_architecture.py")
@@ -45,6 +47,23 @@ def install_hyperace():
         b"from audio_separator.separator.uvr_lib_v5.roformer.attend import Attend",
     )
     exec(compile(source, str(path), "exec"), module.__dict__)
+
+    class BoundedAttention(module.Attend):
+        def forward(self, q, k, v):
+            if self.flash or not q.is_cuda:
+                return super().forward(q, k, v)
+
+            # Keep all keys in each softmax while bounding the FP32 score matrix.
+            bytes_per_query = prod(q.shape[:-2]) * k.shape[-2] * q.element_size()
+            queries_per_block = max(1, (64 * 2**20) // bytes_per_query)
+            if queries_per_block >= q.shape[-2]:
+                return super().forward(q, k, v)
+
+            attend = super().forward
+            blocks = (attend(block, k, v) for block in q.split(queries_per_block, dim=-2))
+            return torch.cat(tuple(blocks), dim=-2)
+
+    module.Attend = BoundedAttention
 
     class HyperACE(module.BSRoformer):
         def __init__(self, *, sage_attention=False, zero_dc=False, **kwargs):

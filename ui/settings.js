@@ -3,7 +3,8 @@
 const id = (name) => document.getElementById(name);
 const byId = id;
 const words = Intl.NumberFormat("it-IT");
-const kinds = {llm:"LLM", embeddings:"Embedding", ocr:"OCR", image:"Immagini", stt:"Trascrizione", tts:"Sintesi vocale", music:"Musica"};
+const kinds = {llm:"LLM", embeddings:"Embedding", ocr:"OCR", image:"Immagini", stt:"Trascrizione", tts:"Sintesi vocale",
+  music:"Musica", "audio-separation":"Separazione audio", decision:"Decision", ffmpeg:"Transcoding"};
 const types = {model:"Base", device:"Dispositivo", context:"Contesto", custom:"Custom", alias:"Alias"};
 const descriptions = {
   modelli:"Configura il contesto, la disponibilità e l’avvio di ciascun modello.",
@@ -158,20 +159,36 @@ async function refresh(full = false) {
 }
 function renderModels() {
   if (!data) return;
-  const mobile = id("mobileModel");
-  mobile.replaceChildren(...data.profiles.map(row => Object.assign(make("option", row.title), {value:row.id})));
-  if (editing) mobile.value = editing.id;
   const filter = filterValue("modelFilters");
   const query = id("modelSearch").value;
-  const items = data.profiles.filter(row => (filter === "all" || (row.kind === "llm" ? "llm" : "other") === filter)
+  const items = data.profiles.filter(row => (filter === "all" || row.kind === filter ||
+    (filter === "audio" && ["music", "audio-separation"].includes(row.kind)))
     && matches(query, row.title, row.id, kinds[row.kind]));
-  id("modelList").replaceChildren(...(items.length ? items.map(row => {
-    const button = action(undefined, () => run(() => openProfile(row.id)), "list-button");
+  const mobile = id("mobileModel");
+  mobile.replaceChildren(new Option("Seleziona un modello", "", false, false),
+    ...items.map(row => new Option(row.title, row.id)));
+  mobile.options[0].disabled = true;
+  mobile.value = items.some(row => row.id === editing?.id) ? editing.id : "";
+  id("mobileModels").hidden = !items.length;
+  const rows = items.map(row => {
+    const button = action(undefined, () => run(() => openProfile(row.id)), "list-button profile-option");
     button.setAttribute("aria-current", String(editing?.id === row.id));
     const status = !row.available ? " · File mancanti" : !row.enabled ? " · Disattivato" : "";
     button.append(make("span", row.title), make("small", (kinds[row.kind] || row.kind) + " · " + row.id + status));
     return button;
-  }) : [make("p", "Nessun modello corrispondente.", "empty")]));
+  });
+  if (["all", "transcoding"].includes(filter) && matches(query, "FFmpeg", "transcoding", "encoding")) {
+    const link = make("a", undefined, "list-button service-option");
+    link.href = "#impostazioni";
+    link.append(make("span", "FFmpeg"), make("small", "Transcoding · Impostazioni"));
+    link.addEventListener("click", () => {
+      location.hash = link.hash;
+      showView();
+      id("ffmpegFileJobs").focus();
+    });
+    rows.push(link);
+  }
+  id("modelList").replaceChildren(...(rows.length ? rows : [make("p", "Nessun modello corrispondente.", "empty")]));
 }
 function setProfileTab(tab) {
   id("profileTabs").querySelectorAll("button").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.tab === tab)));

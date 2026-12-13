@@ -69,7 +69,8 @@ if (!(Test-Path -LiteralPath $architecture) -or (Get-FileHash -LiteralPath $arch
     Move-Item -LiteralPath "$architecture.part" -Destination $architecture -Force
 }
 Set-Content -LiteralPath (Join-Path $runtime 'SOURCE.txt') -Value @(
-    'https://github.com/n3me5is-git/inference-box-workstation/releases/tag/v0.1.0-preview.56',
+    'https://github.com/n3me5is-git/inference-box-workstation/blob/main/deploy/audio_separation_worker.py',
+    ('Worker SHA-256 ' + (Get-FileHash -LiteralPath (Join-Path $runtime 'audio_separation_worker.py')).Hash.ToLowerInvariant()),
     'https://github.com/nomadkaraoke/python-audio-separator/tree/v0.47.0',
     'https://download.pytorch.org/whl/cu126',
     $hyperaceUrl

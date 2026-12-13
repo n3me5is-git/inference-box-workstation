@@ -39,14 +39,23 @@
       <p id="notice" role="status" hidden></p>
       <section id="modelli" class="view">
         <div class="workspace">
-          <div class="surface mobile-model"><label>Modello<select id="mobileModel"></select></label></div>
           <div class="model-browser surface">
             <div class="browser-head"><div class="split"><h2>Libreria</h2><button id="reload" type="button" class="quiet" data-help="Rilegge i profili salvati su disco senza riavviare il router.">Ricarica</button></div>
               <label class="search-label">Filtra i modelli<input id="modelSearch" type="search" placeholder="Nome o ID"></label>
-              <div id="modelFilters" class="segmented" aria-label="Categoria modello">
-                <button type="button" data-filter="all" aria-pressed="true">Tutti</button><button type="button" data-filter="llm" aria-pressed="false">LLM</button><button type="button" data-filter="other" aria-pressed="false">Altri</button>
+              <div id="modelFilters" class="segmented model-filters" role="group" aria-label="Categoria modello">
+                <button type="button" data-filter="all" aria-pressed="true">Tutti</button>
+                <button type="button" data-filter="llm" aria-pressed="false">LLM</button>
+                <button type="button" data-filter="embeddings" aria-pressed="false">Embeddings</button>
+                <button type="button" data-filter="image" aria-pressed="false">Immagini</button>
+                <button type="button" data-filter="audio" aria-pressed="false">Audio</button>
+                <button type="button" data-filter="tts" aria-pressed="false">TTS</button>
+                <button type="button" data-filter="stt" aria-pressed="false">STT</button>
+                <button type="button" data-filter="ocr" aria-pressed="false">OCR</button>
+                <button type="button" data-filter="decision" aria-pressed="false">Decision</button>
+                <button type="button" data-filter="transcoding" aria-pressed="false">Transcoding</button>
               </div>
             </div>
+            <label class="mobile-model" id="mobileModels">Modello<select id="mobileModel"></select></label>
             <div id="modelList" class="model-list"></div>
           </div>
           <div class="surface profile-editor" id="profileEditor">
@@ -244,14 +253,14 @@
           </div>
         </fieldset>
         <div class="checks">
-          <label data-help="Abilita i job FFmpeg con upload e download temporanei via API e MCP. I download completi rimuovono subito il file."><input name="ffmpeg_file_jobs" type="checkbox" role="switch"> Job FFmpeg con upload</label>
+          <label data-help="Abilita i job FFmpeg con upload e download temporanei via API e MCP. I download completi rimuovono subito il file."><input id="ffmpegFileJobs" name="ffmpeg_file_jobs" type="checkbox" role="switch"> Job FFmpeg con upload</label>
           <label data-help="Espone anche la console alla rete locale dopo il riavvio. Serve una password amministratore personale."><input id="adminLan" type="checkbox" role="switch" aria-describedby="adminLanHint" disabled> Consenti impostazioni dalla LAN</label>
         </div>
         <p id="adminLanHint" class="assist"></p>
         <div class="checks auth-checks">
           <label data-help="Per richiedere una chiave valida anche dalla LAN, attiva questo controllo e disattiva Esenta LAN e loopback."><input name="auth_required" type="checkbox" aria-describedby="bearerRequiredHint"> Richiedi Bearer</label>
           <p id="bearerRequiredHint" class="assist">Vale per l’API diretta. Se lo disattivi, chiunque raggiunga l’API diretta può usarla senza inviare una chiave, con accesso a tutti i modelli e gli endpoint pubblicati.</p>
-          <label data-help="Vale per loopback e per la LAN 192.168.x.x sull’API diretta. Una chiave API valida applica comunque i suoi permessi."><input name="lan_bypass" type="checkbox" role="switch" aria-describedby="lanAccessHint"> Esenta LAN e loopback</label>
+          <label data-help="Vale per loopback e per la sottorete LAN ammessa sull’API diretta. Una chiave API valida applica comunque i suoi permessi."><input name="lan_bypass" type="checkbox" role="switch" aria-describedby="lanAccessHint"> Esenta LAN e loopback</label>
           <p id="lanAccessHint" class="assist">Consente le richieste locali senza chiave anche quando Richiedi Bearer è attivo. Le richieste ammesse dall’eccezione hanno accesso a tutti i modelli e gli endpoint pubblicati, senza limitazioni per chiave.</p>
           <label data-help="Consente sia l’intestazione Bearer senza valore sia il valore local. Serve l’esenzione LAN attiva."><input name="lan_empty_bearer" type="checkbox" role="switch" aria-describedby="lanBearerHint" disabled> Accetta Bearer vuoto o <code>local</code> su LAN e loopback</label>
           <p id="lanBearerHint" class="assist">Con l’eccezione LAN attiva, se il client richiede una chiave inserisci <code>local</code> nel campo API Key.</p>

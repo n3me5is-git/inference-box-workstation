@@ -58,12 +58,16 @@
     "https://huggingface.co/google/gemma-4-E4B-it"
   ],
   "Models/Decision/elephant-1": [
-    "System One Elephant 1, Q4_K_M",
-    "https://huggingface.co/mradermacher/elephant-1-GGUF",
+    "System One Elephant 1 Q4_K_M causal OpenJEV. Installed file elephant-1.Q4_K_M.openjev-causal.gguf",
+    "SHA-256 3c6e5d458ed1d02a2f954fa91bf51855c8a85aab91d4e79d48073384c1c82d7a",
+    "Conversion reference https://huggingface.co/PsychoLogic/elephant-1-Q8_0-GGUF/blob/main/patches/0001-conversion-add-elephant-1-detector-openjev-slot-lett.patch",
+    "Standard GGUF https://huggingface.co/mradermacher/elephant-1-GGUF/blob/c7bf9e934378f1cefb24bb1dee08107d15c3f77d/elephant-1.Q4_K_M.gguf",
     "https://huggingface.co/baselabs/elephant-1"
   ],
   "Models/Decision/joey-1": [
-    "System One Joey 1, Q4_K_M. Modello di riferimento",
+    "System One Joey 1 Q4_K_M causal OpenJEV. Installed file joey-1.Q4_K_M.openjev-causal.gguf",
+    "SHA-256 679053b11c8cbbd7b8a4ab0e771571b277b5345bf16232ef8741f257e2f267cc",
+    "Upstream weights and native OneJev setup",
     "https://huggingface.co/baselabs/joey-1"
   ],
   "Models/Embeddings/embeddinggemma-2": [
@@ -75,7 +79,9 @@
     "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF"
   ],
   "Models/Image/flux2-klein-4b": [
-    "FLUX.2 Klein 4B Q4_K_M. Modello di riferimento per i GGUF locali",
+    "FLUX.2 Klein 4B Q4_K_M. Installed file flux-2-klein-4b-Q4_K_M.gguf",
+    "SHA-256 0b25d143c8469b342bc5af3bce92b783bf6b0636d285f7b2f75e38af63af9a15",
+    "https://huggingface.co/unsloth/FLUX.2-klein-4B-GGUF/resolve/a09d5bb51ac4000ccd9643d10e9db3ed14200508/flux-2-klein-4b-Q4_K_M.gguf",
     "https://huggingface.co/black-forest-labs/FLUX.2-klein-4B"
   ],
   "Models/Image/qwen-image-2.1-turbo": [

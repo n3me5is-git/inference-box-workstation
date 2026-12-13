@@ -6,7 +6,8 @@ Occorrono Windows x64, PowerShell 7.2 o successivo, spazio per i modelli selezio
 
 ```powershell
 .\deploy\Setup-InferenceBox.ps1
-.\deploy\Setup-InferenceBox.ps1 -Root 'C:\Inference Box' -DataRoot 'D:\Inference Box Data'
+$root = Join-Path $env:LOCALAPPDATA 'Inference Box'
+.\deploy\Setup-InferenceBox.ps1 -Root $root
 ```
 
 Il menu mostra installazione o aggiornamento, riepilogo, avvio e rimozione dell'app. Usa le **frecce** per navigare, **Spazio** per cambiare le spunte, **Invio** per vedere il piano ed **Esc** per annullare. In aggiornamento le spunte partono dalla selezione salvata. Togliendo una spunta disabiliti il profilo e conservi i pesi. La rimozione guidata elimina l'app e i suoi collegamenti dopo conferma. Motori, modelli e configurazione restano disponibili per reinstallarla.
@@ -26,7 +27,7 @@ $setup = '.\deploy\Manage-InferenceBox.ps1'
 & $setup -Mode Prepare -List
 & $setup -Mode Prepare -Root $root -Models bonsai-9b,embeddinggemma-2 -Components ffmpeg -Plan
 & $setup -Mode Prepare -Root $root -Models bonsai-9b,embeddinggemma-2 -Components ffmpeg
-& $setup -Mode Install -Root $root -Release v0.1.0-preview.59 -Models bonsai-9b,embeddinggemma-2 -Components ffmpeg
+& $setup -Mode Install -Root $root -Release v0.1.0-preview.60 -Models bonsai-9b,embeddinggemma-2 -Components ffmpeg
 
 # Installazione gestita già presente. Chiudere prima l’app dalla tray.
 & $setup -Mode Update -Root $root -Models parakeet-v3 -DisableModels embeddinggemma-2 -Plan
@@ -43,24 +44,25 @@ Il catalogo distingue profili riproducibili, parziali e manuali. Per Qwen4 lo sc
 
 Il wizard scarica anche i due binari immagine DP4A usati nella configurazione di riferimento e i modelli immagine con gli asset verificati. Per HOT-Step scarica la release CUDA 12.8, i runtime CUDA e i pacchetti ACE-Step, Stable Audio o MiniMax selezionati. Crea gli hard link nell’indice del motore così che ogni peso occupi spazio una sola volta.
 
-La variante FLUX.2 Klein resta parziale per il GGUF Q4_K_M esatto. System One richiede ancora i GGUF causali OpenJEV. I percorsi attesi e i link di provenienza sono nei [profili](../profiles/workstation.json) e nell’[inventario](../deploy/workstation-sources.json).
+Il wizard scarica anche il GGUF FLUX.2 Klein Q4_K_M verificato tramite SHA-256. L’installazione dei due GGUF causali System One rimane manuale. I nomi, gli SHA-256 verificati e i link ai pesi di origine sono nella [scheda di provenienza](../resources/model-sources.md).
 
 ## Layout su un solo disco o su più dischi
 
 | Voce logica | Disco singolo | Esempio a due dischi |
 |---|---|---|
-| `Inference Box.lnk` | `C:\Inference Box` | `C:\Inference Box` |
-| `Engines` | `C:\Inference Box\Engines` | Junction verso `D:\Inference Box Data\Engines` |
-| `Orchestrator Server` | `C:\Inference Box\Orchestrator Server` | Junction verso `D:\Inference Box Data\Orchestrator Server` |
-| `Models\LLM\qwen4-*` | Dentro `C:\Inference Box\Models\LLM` | Cartelle fisiche sul volume veloce, con shard, pack, PLE e proiettore |
-| Altri `Models` | Dentro `C:\Inference Box\Models` | Junction per categoria e per gli altri LLM verso il secondo volume |
+| `Inference Box.lnk` | Nella radice indicata da `-Root` | Nella radice indicata da `-Root` |
+| `Engines` | Nella radice di installazione | Junction verso `Engines` nella radice dati |
+| `Orchestrator Server` | Nella radice di installazione | Junction verso `Orchestrator Server` nella radice dati |
+| `Models\LLM\qwen4-*` | Dentro `Models\LLM` | Cartelle fisiche sul volume veloce, con shard, pack, PLE e proiettore |
+| Altri `Models` | Dentro `Models` | Junction per categoria e per gli altri LLM verso il secondo volume |
 
 ```powershell
-& $setup -Mode Install -Root 'C:\Inference Box' -DataRoot 'D:\Inference Box Data' `
-    -FastRoot 'C:\Inference Box' -Release v0.1.0-preview.59 -Models bonsai-9b -Plan
+$dataRoot = Read-Host 'Percorso della cartella dati sul secondo volume'
+& $setup -Mode Install -Root $root -DataRoot $dataRoot `
+    -FastRoot $root -Release v0.1.0-preview.60 -Models bonsai-9b -Plan
 ```
 
-Rimuovi `-Plan` quando hai verificato il piano e puoi scrivere nelle radici scelte. Se `-DataRoot` e `-FastRoot` mancano, entrambi coincidono con `-Root`. Le junction sono collegamenti a directory NTFS, quindi i file hanno una sola copia fisica e i profili continuano a usare percorsi relativi alla radice logica. I percorsi di esempio sotto la radice di C possono richiedere permessi di scrittura espliciti. Imposta `-FastRoot` a una directory su SSD NVMe per i Qwen4 con streaming dal disco, anche se la radice dati è su un disco più lento. Il proiettore condiviso tra Unsloth e AtomicChat rimane sul volume veloce.
+Rimuovi `-Plan` quando hai verificato il piano e puoi scrivere nelle radici scelte. Se `-DataRoot` e `-FastRoot` mancano, entrambi coincidono con `-Root`. Le junction sono collegamenti a directory NTFS, quindi i file hanno una sola copia fisica e i profili continuano a usare percorsi relativi alla radice logica. Imposta `-FastRoot` a una directory su SSD NVMe per i Qwen4 con streaming dal disco, anche se la radice dati è su un disco più lento. Il proiettore condiviso tra Unsloth e AtomicChat rimane sul volume veloce.
 
 Scegli una radice nuova per un’installazione preesistente non gestita dallo script. Lo script rifiuta il riutilizzo di directory reali o junction con una destinazione diversa. Per trasferire una cartella già in uso, arresta il servizio, copia il contenuto sul nuovo volume e verifica i file prima di sostituire il percorso precedente con una junction. Gli hard link fra file sono utili per indici interni sullo stesso volume, come HOT-Step, e richiedono che originale e indice stiano sullo stesso volume.
 
@@ -85,7 +87,7 @@ Con `idle_seconds` maggiore di zero, le richieste immagine compatibili usano `sd
 
 La configurazione di riferimento usa `ffmpeg.exe` e `ffprobe.exe` in `Engines\FFmpeg\runtime`, build FFmpeg 9.1 per NVENC 13.0. SHA-256 dello ZIP `09bf5bc61e6c3570c34bc335562eb13c1ff8d228ef3a4bf69737f193469d7c31`. H.264 e HEVC NVENC sono stati provati sulla GTX 1070 Ti. [Distribuzione NVENC 13.0](https://github.com/buzlet/ffmpeg-nvenc-legacy/releases/tag/v9.1-nv13.0-r1)
 
-I profili `qwen4-unsloth` e `qwen4-atomicchat-xxs` espongono gli ID con suffissi `-16k`, `-24k`, `-32k`, `-64k` e `-96k`. I pesi, i pack, i PLE e i profili degli esperti risiedono nelle rispettive sottocartelle di `C:\Inference Box\Models\LLM`. AtomicChat condivide il proiettore fisico di Unsloth sul volume veloce. [AtomicChat Uncensored XXS](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF)
+I profili `qwen4-unsloth` e `qwen4-atomicchat-xxs` espongono gli ID con suffissi `-16k`, `-24k`, `-32k`, `-64k` e `-96k`. I pesi, i pack, i PLE e i profili degli esperti risiedono nelle rispettive sottocartelle di `Models\LLM` sul volume veloce. AtomicChat condivide il proiettore fisico di Unsloth sullo stesso volume. [AtomicChat Uncensored XXS](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF)
 
 Su tutti i profili Qwen4 Strata il proiettore si avvia quando un'immagine richiede un nuovo embedding. Sulla GTX 1070 Ti della workstation il profilo prova la GPU con almeno 1.024 MiB di VRAM disponibile e passa alla CPU se manca spazio. Dopo 10 secondi senza immagini il processo viene scaricato. La cache degli embedding può servire immagini già elaborate anche a proiettore spento.
 
@@ -116,4 +118,4 @@ In **Impostazioni** si possono elencare eseguibili che sospendono l'inferenza. L
 
 **Avvia con Windows** è disponibile nella finestra nativa e nel menu della tray. Attiva l’avvio all’accesso per l’utente Windows corrente. Inference Box avvia l’API con la finestra chiusa e lascia disponibile l’icona nell’area di notifica.
 
-Il collegamento `Inference Box.lnk` lancia il servizio sul PC server. Aprire `InferenceBox-Playground.exe` sul PC client e connettersi a `http://192.168.1.50:8780`. La porta 8783 del Playground ascolta solo in loopback sul PC client. Il menu nella tray riapre il browser o termina il client. Il Playground integrato è disponibile sulla porta del pannello al percorso `/playground`. Il pannello della workstation resta sulla 8781. La porta 8782 sul server è l’ingresso loopback per Cloudflared e richiede una chiave API. Per un tunnel nominale, configurare questa origine e abilitare **Salva token** e **Avvia con Inference Box** nel pannello se si vuole l’avvio automatico. Il token è utilizzabile dallo stesso account Windows.
+Il collegamento `Inference Box.lnk` lancia il servizio sul PC server. Sul PC client apri `InferenceBox-Playground.exe` e incolla l’indirizzo base API dalla pagina **Endpoint** della console. La porta 8783 del Playground ascolta solo in loopback sul PC client. Il menu nella tray riapre il browser o termina il client. Il Playground integrato è disponibile sulla porta del pannello al percorso `/playground`. Il pannello della workstation usa per impostazione predefinita la porta 8781. La porta 8782 sul server è l’ingresso loopback per Cloudflared e richiede una chiave API. Per un tunnel nominale, configura questa origine e abilita **Salva token** e **Avvia con Inference Box** nel pannello per l’avvio automatico. Il token è utilizzabile dallo stesso account Windows.
