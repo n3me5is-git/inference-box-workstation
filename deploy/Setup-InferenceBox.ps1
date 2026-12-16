@@ -124,6 +124,11 @@ if ($Action -eq 'Remove') {
     if ($boot) {
         throw "Disattiva «Avvia prima dell’accesso» dal menu della tray prima di rimuovere l’app."
     }
+    $wrapper = Join-Path $location 'service-bin\InferenceBox.Service.exe'
+    if (Get-CimInstance Win32_Service -Filter "Name LIKE 'InferenceBox-%'" | Where-Object { $_.PathName.StartsWith(('"'+$wrapper+'"'), [StringComparison]::OrdinalIgnoreCase) -or $_.PathName.StartsWith(($wrapper+' '), [StringComparison]::OrdinalIgnoreCase) }) {
+        throw "Disattiva «Avvia prima dell’accesso» dal menu della tray prima di rimuovere l’app."
+    }
+    if (Test-Path -LiteralPath $wrapper -PathType Leaf) { $remove += $wrapper }
     foreach ($path in $remove) {
         $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
         if ($item -and ($item.PSIsContainer -or $item.Attributes.HasFlag([IO.FileAttributes]::ReparsePoint))) {

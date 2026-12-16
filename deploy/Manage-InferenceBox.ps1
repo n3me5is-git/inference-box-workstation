@@ -433,6 +433,9 @@ try {
     try {
         if ($downloadBinary) {
             New-Folder (Split-Path -Parent $exe)
+            if (Test-Path -LiteralPath $exe -PathType Leaf) {
+                Set-Acl -LiteralPath $candidateExe -AclObject (Get-Acl -LiteralPath $exe)
+            }
             [IO.File]::Move($candidateExe, $exe, $true)
             Set-Content -LiteralPath $exeSource -Encoding utf8 -Value @(
                 $sourceUrl, "InferenceBox.exe SHA-256 $((Get-FileHash -LiteralPath $exe).Hash)"

@@ -48,9 +48,9 @@ Il wizard scarica anche il GGUF FLUX.2 Klein Q4_K_M verificato tramite SHA-256. 
 
 ## Avvio prima dell’accesso a Windows
 
-Dal menu della tray o dalla finestra di Inference Box seleziona **Avvia prima dell’accesso**. Windows chiede il consenso amministrativo e la password dell’account che esegue l’app. Utilità di pianificazione registra un’attività all’avvio con lo stesso account e con privilegi normali. L’app passa la password a Windows durante la registrazione. Il PIN di Windows Hello non abilita l’attività.
+Dal menu della tray o dalla finestra di Inference Box seleziona **Avvia prima dell’accesso**. Windows chiede il consenso amministrativo. Il servizio parte con un account virtuale dedicato di Windows e funziona anche con account Microsoft che accedono soltanto con Windows Hello. Inference Box non acquisisce una password. Se esiste l’attività pianificata della preview precedente, la configurazione la sostituisce con il servizio.
 
-L’API e il pannello possono rispondere prima del login. Restano validi gli indirizzi, il profilo dei modelli, le chiavi e le impostazioni del tunnel. **Avvia con Windows** controlla l’apertura della tray al login. Quando il server gira in background, **Esci** chiude la tray e **Arresta server** ferma il server. Se il server è già aperto quando attivi l’opzione, l’attività partirà al prossimo riavvio. Per provarla subito usa **Arresta server** seguito da **Avvia server**.
+L’API e il pannello possono rispondere prima del login. Restano validi gli indirizzi, i profili dei modelli, le chiavi e le impostazioni del tunnel. Alla prima registrazione Inference Box copia le credenziali protette in `state/service-secrets`, con cifratura DPAPI e accesso NTFS riservato all’account del servizio, al proprietario e agli amministratori. **Avvia con Windows** controlla l’apertura della tray al login. Quando il server gira in background, **Esci** chiude la tray e **Arresta server** ferma il servizio.
 
 Usa percorsi su volumi locali disponibili all’avvio. Per aggiornare arresta il server dalla tray, poi chiudi la tray. Prima di rimuovere l’installazione disattiva l’avvio prima dell’accesso.
 

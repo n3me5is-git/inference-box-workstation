@@ -45,3 +45,21 @@ def test_boot_stop_event_is_scoped_to_the_installation(tmp_path):
         windows_boot.signal_stop(tmp_path)
         assert win32event.WaitForSingleObject(event, 0) == win32event.WAIT_OBJECT_0
     assert not windows_boot.running(tmp_path)
+
+
+def test_service_credentials_keep_key_and_tunnel(tmp_path):
+    from box import dpapi, windows_boot, windows_service
+    from box.config import Configuration, atomic_json
+    from box.tunnel_credentials import TunnelCredentials
+
+    state = tmp_path / "state"
+    atomic_json(state / "credentials.json", {"keys": [{"protected_token": dpapi.protect("sample", "test")}]})
+    atomic_json(state / "tunnel.json", {"token": dpapi.protect("fixture", "test"), "autostart": True})
+    owner = windows_boot.user_sid()
+    windows_service.prepare_secrets(state, owner, owner)
+    config = Configuration(tmp_path, tmp_path, None)
+    assert config.service_secrets
+    assert dpapi.unprotect(config.credentials["keys"][0]["protected_token"]) == "sample"
+    tunnel = TunnelCredentials(config.tunnel_credentials_path, machine=True)
+    assert tunnel.token() == "fixture"
+    assert tunnel.status()["autostart"]

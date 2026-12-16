@@ -17,8 +17,9 @@ def unprotect(token):
 
 
 class TunnelCredentials:
-    def __init__(self, path):
+    def __init__(self, path, *, machine=False):
         self.path = path
+        self.machine = machine
 
     def status(self):
         entry = read_json(self.path, {})
@@ -36,7 +37,10 @@ class TunnelCredentials:
             return
         encrypted = read_json(self.path, {}).get("token")
         if token:
-            encrypted = protect(verify_token(token))
+            if self.machine:
+                encrypted = dpapi.protect(verify_token(token), "Inference Box Cloudflare", machine=True)
+            else:
+                encrypted = protect(verify_token(token))
         if not encrypted and autostart:
             raise ValueError("Save a connector token before enabling automatic start")
         if encrypted:

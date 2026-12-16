@@ -26,7 +26,7 @@ class Tunnel:
         self.urls = []
         self.mode = None
         self.error = None
-        self.credentials = TunnelCredentials(config.state / "tunnel.json")
+        self.credentials = TunnelCredentials(config.tunnel_credentials_path, machine=config.service_secrets)
         self.lock = asyncio.Lock()
 
     def status(self):

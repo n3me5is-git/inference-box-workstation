@@ -4,7 +4,7 @@ import logging
 import os
 import signal
 import sys
-from contextlib import contextmanager, suppress
+from contextlib import contextmanager, nullcontext, suppress
 from pathlib import Path
 
 import truststore
@@ -75,16 +75,15 @@ def main():
     if os.name == "nt" and args.configure_boot:
         from . import windows_boot
 
-        config_args = ["--home", str(args.home.resolve())]
-        if args.root:
-            config_args += ["--root", str(args.root.resolve())]
-        if args.profiles:
-            config_args += ["--profiles", str(args.profiles.resolve())]
-        directory = args.home.resolve() if getattr(sys, "frozen", False) else Path(__file__).parent.parent
         try:
-            windows_boot.configure(args.home, args.configure_boot, args.boot_owner,
-                                   [*windows_boot.command(), "--boot-server", *config_args], directory)
-        except Exception as exc:
+            config = Configuration(args.home, args.root, args.profiles)
+            command = ["--boot-server", "--boot-owner", args.boot_owner, "--home", str(config.base),
+                       "--root", str(config.root), "--profiles", str(config.profile_path.resolve())]
+            guard = instance_lock(config.state) if args.configure_boot == "enable" else nullcontext()
+            with guard:
+                windows_boot.configure(config.base, config.root, config.profile_path, args.configure_boot,
+                                       args.boot_owner, command)
+        except (Exception, SystemExit) as exc:
             windows_boot.show_configuration_error(exc)
             raise SystemExit(1) from exc
         return
@@ -100,7 +99,7 @@ def main():
     if os.name == "nt" and args.boot_server:
         from .windows_boot import stop_event
 
-        with instance_lock(config.state), stop_event(config.base) as event:
+        with instance_lock(config.state), stop_event(config.base, args.boot_owner) as event:
             asyncio.run(serve(config, event))
     elif args.serve or os.name != "nt":
         with instance_lock(config.state):

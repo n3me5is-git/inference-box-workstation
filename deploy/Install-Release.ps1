@@ -136,6 +136,12 @@ if (Test-Path -LiteralPath $whisperWorker -PathType Leaf) {
 }
 if (Test-Path -LiteralPath $active) {
     Assert-WithinHome $active
+    # Keep read/execute grants for the service when swapping the delivery directory.
+    Set-Acl -LiteralPath $bin -AclObject (Get-Acl -LiteralPath $active)
+    $currentExe = Join-Path $active 'InferenceBox.exe'
+    if (Test-Path -LiteralPath $currentExe -PathType Leaf) {
+        Set-Acl -LiteralPath $exe -AclObject (Get-Acl -LiteralPath $currentExe)
+    }
     Move-Item -LiteralPath $active -Destination $previous
 }
 try {

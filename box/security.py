@@ -82,11 +82,14 @@ def principal_for(request, config, strict=False):
     raise HTTPException(401, "Bearer token required or invalid", headers={"WWW-Authenticate": "Bearer"})
 
 
-def replace_key_token(entry, *, recoverable):
+def replace_key_token(entry, *, recoverable, machine=False):
     token = "ibox_" + secrets.token_urlsafe(34)
     entry = {**entry, "digest": key_digest(token)}
     if recoverable:
-        entry["protected_token"] = dpapi.protect(token, "Inference Box API key")
+        if machine:
+            entry["protected_token"] = dpapi.protect(token, "Inference Box API key", machine=True)
+        else:
+            entry["protected_token"] = dpapi.protect(token, "Inference Box API key")
     else:
         entry.pop("protected_token", None)
     return entry, token
@@ -95,7 +98,7 @@ def replace_key_token(entry, *, recoverable):
 def issue_key(config, label, models, endpoints, model_scope="profile", *, recoverable=False):
     entry, token = replace_key_token({"id": secrets.token_hex(8), "label": label, "models": models,
                                       "endpoints": endpoints, "model_scope": model_scope},
-                                     recoverable=recoverable)
+                                     recoverable=recoverable, machine=config.service_secrets)
     config.save_credentials({**config.credentials, "keys": [*config.credentials["keys"], entry]})
     return {**public_key(entry), "token": token}
 

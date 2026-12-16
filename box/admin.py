@@ -373,7 +373,7 @@ def admin_app(runtime):
         if recoverable:
             require_key_recovery()
         try:
-            entries[index], token = replace_key_token(entry, recoverable=recoverable)
+            entries[index], token = replace_key_token(entry, recoverable=recoverable, machine=config.service_secrets)
         except ValueError as exc:
             raise HTTPException(409, "Windows non ha potuto salvare la copia cifrata.") from exc
         config.save_credentials({**config.credentials, "keys": entries})

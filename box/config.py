@@ -274,7 +274,10 @@ class Configuration:
         self.root = root.absolute() if root else self.base.parent
         self.state = self.base / "state"
         self.settings_path = self.state / "settings.json"
-        self.credentials_path = self.state / "credentials.json"
+        private = self.state / "service-secrets"
+        self.service_secrets = (private / "credentials.json").is_file()
+        self.credentials_path = (private if self.service_secrets else self.state) / "credentials.json"
+        self.tunnel_credentials_path = self.credentials_path.with_name("tunnel.json")
         self.profile_path = profile_path
         if self.profile_path is None:
             profiles_dir = self.base / "profiles"
