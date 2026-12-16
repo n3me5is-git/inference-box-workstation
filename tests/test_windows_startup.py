@@ -1,9 +1,28 @@
 import os
+import subprocess
 import sys
 
 import pytest
 
 pytestmark = pytest.mark.skipif(os.name != "nt", reason="Windows shortcut integration")
+
+
+def test_configuration_poll_finishes_when_the_windows_process_exits():
+    import win32api
+    import win32con
+
+    from box import windows_boot
+
+    with subprocess.Popen([sys.executable, "-c", "import sys; sys.stdin.read()"],
+                          stdin=subprocess.PIPE, creationflags=subprocess.CREATE_NO_WINDOW) as child:
+        handle = win32api.OpenProcess(win32con.SYNCHRONIZE, False, child.pid)
+        try:
+            assert not windows_boot.configuration_completed(handle)
+            child.stdin.close()
+            assert child.wait(10) == 0
+            assert windows_boot.configuration_completed(handle)
+        finally:
+            handle.Close()
 
 
 def test_logon_shortcut_launches_the_tray_with_the_current_home(tmp_path, monkeypatch):

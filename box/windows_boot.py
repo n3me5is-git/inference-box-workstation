@@ -92,10 +92,9 @@ def request_configuration(launcher, arguments, directory, operation):
 
 def configuration_completed(process):
     if win32event.WaitForSingleObject(process, 0) != win32con.WAIT_OBJECT_0:
-        return None
-    code = win32api.GetExitCodeProcess(process)
+        return False
     process.Close()
-    return code
+    return True
 
 
 def show_configuration_error(error):

@@ -79,6 +79,7 @@ class Desktop:
         self.boot_failed = False
         self.boot_setup = None
         self.pending_boot_setup = None
+        self.resume_after_boot_setup = False
         self.boot_check = tk.BooleanVar()
         self.launcher = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, "-m", "box"]
         self.arguments = ["--home", str(config.base), "--root", str(config.root),
@@ -170,14 +171,18 @@ class Desktop:
                                     pystray.MenuItem("Arresta server", action(self.stop)),
                                     pystray.MenuItem("Avvia con Windows", action(self.toggle_startup),
                                                      checked=lambda _: self.launch_at_logon),
-                                    pystray.MenuItem("Avvia prima dell’accesso", action(self.toggle_boot),
-                                                     checked=lambda _: self.launch_at_boot,
-                                                     enabled=lambda _: self.boot_setup is None),
+                                    pystray.MenuItem(self.boot_menu_label, action(self.toggle_boot),
+                                                     enabled=lambda _: self.boot_setup is None and self.pending_boot_setup is None),
                                     pystray.MenuItem("Esci", action(self.quit)),
                                 ))
 
     def running(self):
         return self.process is not None and self.process.poll() is None
+
+    def boot_menu_label(self, _item):
+        if self.launch_at_boot:
+            return "Disattiva avvio prima dell’accesso"
+        return "Avvia prima dell’accesso"
 
     def refresh_boot_option(self):
         try:
@@ -198,6 +203,7 @@ class Desktop:
                 "Se il server è già in esecuzione, verrà riavviato in modalità servizio.",
                 parent=self.root):
             return
+        self.resume_after_boot_setup = enabling or self.background_running()
         if enabling and self.running():
             self.pending_boot_setup = "enable"
             self.stop()
@@ -259,12 +265,22 @@ class Desktop:
         self.show_addresses(settings)
         self.status.set("Avvio in corso")
 
-    def poll(self):
-        if self.boot_setup is not None and windows_boot.configuration_completed(self.boot_setup) is not None:
+    def update_boot_setup(self):
+        if self.boot_setup is None:
+            return
+        try:
+            finished = windows_boot.configuration_completed(self.boot_setup)
+        except (OSError, windows_boot.pywintypes.error):
+            self.boot_setup.Close()
+            finished = True
+        if finished:
             self.boot_setup = None
             self.refresh_boot_option()
-            if not self.quitting:
+            if self.resume_after_boot_setup and not self.quitting:
                 self.start()
+
+    def poll(self):
+        self.update_boot_setup()
         if self.background_running():
             self.boot_start_deadline = None
             self.boot_failed = False
