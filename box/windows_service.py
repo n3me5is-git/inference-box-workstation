@@ -116,9 +116,11 @@ def allow_installation(base, root, profile, service_sid):
             for child in directory.iterdir():
                 if child.is_junction() or child.is_symlink():
                     grant_path(child, service_sid, FILE_RX)
-    for directory in {base / "state", base / "artifacts", profile.parent}:
+    for directory in {base / "state", base / "artifacts", base / "profiles"}:
         directory.mkdir(parents=True, exist_ok=True)
         grant_path(directory, service_sid, FILE_MODIFY)
+    if profile.is_file() and not profile.resolve().is_relative_to((base / "profiles").resolve()):
+        grant_path(profile, service_sid, FILE_RX, 0)
     # Venvs delegate to the underlying Python installation. Grant access only to bases in use.
     engines = root / "Engines"
     if engines.is_dir():
@@ -126,7 +128,9 @@ def allow_installation(base, root, profile, service_sid):
             for line in config.read_text(encoding="utf-8-sig").splitlines():
                 key, _, value = line.partition("=")
                 if key.strip() == "home":
-                    grant_path(Path(value.strip()), service_sid, FILE_RX)
+                    python_home = Path(value.strip())
+                    if python_home.is_absolute() and (python_home / "python.exe").is_file():
+                        grant_path(python_home, service_sid, FILE_RX)
                     break
 
 

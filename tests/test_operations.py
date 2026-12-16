@@ -131,7 +131,8 @@ def test_tunnel_token_is_saved_for_current_account_and_autostarts(tmp_path, monk
     assert stored.token() == token and stored.status() == {"saved_token": True, "autostart": True}
     settings = Settings()
     config = SimpleNamespace(state=tmp_path, root=tmp_path, settings=settings, startup=settings,
-                             credentials={"keys": [{"id": "example-bearer"}]})
+                             credentials={"keys": [{"id": "example-bearer"}]},
+                             tunnel_credentials_path=stored.path, service_secrets=False)
     tunnel = Tunnel(config)
     seen = []
 
