@@ -1,6 +1,8 @@
 import os
 import subprocess
 import sys
+from contextlib import contextmanager
+from types import SimpleNamespace
 
 import pytest
 
@@ -23,6 +25,45 @@ def test_configuration_poll_finishes_when_the_windows_process_exits():
             assert windows_boot.configuration_completed(handle)
         finally:
             handle.Close()
+
+
+def test_exit_stops_background_server_and_keeps_startup_settings(tmp_path, monkeypatch):
+    from box import tray
+
+    calls = []
+    window = tray.Desktop.__new__(tray.Desktop)
+    window.config = SimpleNamespace(base=tmp_path)
+    window.launch_at_boot = window.launch_at_logon = True
+    window.boot_setup = window.process = window.boot_start_deadline = None
+    window.stopping = window.quitting = False
+    window.root = SimpleNamespace(after=lambda _delay, fn: fn())
+    window.status = SimpleNamespace(set=lambda _status: None)
+    window.icon = SimpleNamespace(title="")
+    window.close = lambda: calls.append("close")
+    monkeypatch.setattr(tray.threading, "Thread", lambda target, daemon: SimpleNamespace(start=target))
+    monkeypatch.setattr(tray.windows_boot, "stop", lambda base: calls.append(("stop", base)))
+
+    window.quit()
+    assert calls == [("stop", tmp_path), "close"]
+    assert window.launch_at_boot and window.launch_at_logon
+
+
+def test_stopping_service_preserves_registration_until_removed(monkeypatch):
+    from box import windows_service as ws
+
+    @contextmanager
+    def service_handle(_name, _access):
+        yield "service"
+
+    calls = []
+    monkeypatch.setattr(ws, "open_service", service_handle)
+    monkeypatch.setattr(ws, "stop_service", lambda service: calls.append(("stop", service)))
+    monkeypatch.setattr(ws.scm, "DeleteService", lambda service: calls.append(("delete", service)))
+
+    assert ws.request_stop("test")
+    assert calls == [("stop", "service")]
+    ws.remove("test")
+    assert calls == [("stop", "service"), ("stop", "service"), ("delete", "service")]
 
 
 def test_logon_shortcut_launches_the_tray_with_the_current_home(tmp_path, monkeypatch):

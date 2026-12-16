@@ -276,18 +276,20 @@ class Desktop:
         if finished:
             self.boot_setup = None
             self.refresh_boot_option()
-            if self.resume_after_boot_setup and not self.quitting:
+            if self.quitting:
+                self.root.after(0, self.finish_quit)
+            elif self.resume_after_boot_setup:
                 self.start()
 
     def poll(self):
         self.update_boot_setup()
-        if self.background_running():
+        if self.stopping:
+            pass
+        elif self.background_running():
             self.boot_start_deadline = None
             self.boot_failed = False
             self.status.set("Server in background")
             self.icon.title = "Inference Box · background"
-        elif self.stopping:
-            pass
         elif self.running():
             self.status.set("Server in esecuzione")
             self.icon.title = "Inference Box · attivo"
@@ -302,17 +304,25 @@ class Desktop:
         self.root.after(1000, self.poll)
 
     def stop(self):
-        if self.background_running():
-            try:
-                windows_boot.stop(self.config.base)
-            except (OSError, windows_boot.pywintypes.error):
-                messagebox.showerror("Inference Box", "Windows non ha arrestato il servizio.", parent=self.root)
-            return
-        if not self.running() or self.stopping:
+        local = self.running()
+        if self.stopping or not (local or self.launch_at_boot or self.background_running()):
             return
         self.stopping = True
         self.status.set("Arresto in corso")
-        threading.Thread(target=self.stop_server, daemon=True).start()
+        threading.Thread(target=self.stop_server if local else self.stop_background, daemon=True).start()
+
+    def stop_background(self):
+        try:
+            windows_boot.stop(self.config.base)
+        except (OSError, windows_boot.pywintypes.error):
+            self.root.after(0, self.stop_failed)
+        else:
+            self.root.after(0, self.stopped)
+
+    def stop_failed(self):
+        self.stopping = False
+        self.quitting = False
+        messagebox.showerror("Inference Box", "Windows non ha arrestato il servizio.", parent=self.root)
 
     def stop_server(self):
         try:
@@ -343,6 +353,7 @@ class Desktop:
 
     def stopped(self):
         self.stopping = False
+        self.boot_start_deadline = None
         self.status.set("Server fermo")
         self.icon.title = "Inference Box · fermo"
         if self.quitting:
@@ -355,7 +366,12 @@ class Desktop:
 
     def quit(self):
         self.quitting = True
-        if self.running():
+        self.finish_quit()
+
+    def finish_quit(self):
+        if self.boot_setup is not None or self.stopping:
+            return
+        if self.running() or self.launch_at_boot or self.background_running():
             self.stop()
         else:
             self.close()

@@ -66,25 +66,28 @@ def request_stop(name):
     with open_service(name, CONTROL) as service:
         if service is None:
             return False
-        if scm.QueryServiceStatus(service)[1] not in {scm.SERVICE_STOPPED, scm.SERVICE_STOP_PENDING}:
-            scm.ControlService(service, scm.SERVICE_CONTROL_STOP)
+        stop_service(service)
         return True
+
+
+def stop_service(service):
+    deadline = time.monotonic() + 40
+    while True:
+        status = scm.QueryServiceStatus(service)[1]
+        if status == scm.SERVICE_STOPPED:
+            return
+        if status not in {scm.SERVICE_START_PENDING, scm.SERVICE_STOP_PENDING}:
+            scm.ControlService(service, scm.SERVICE_CONTROL_STOP)
+        if time.monotonic() >= deadline:
+            raise OSError("Il servizio Inference Box non si è arrestato.")
+        time.sleep(.25)
 
 
 def remove(name):
     with open_service(name, CONTROL | win32con.DELETE) as service:
         if service is None:
             return
-        status = scm.QueryServiceStatus(service)[1]
-        if status != scm.SERVICE_STOPPED:
-            if status != scm.SERVICE_STOP_PENDING:
-                scm.ControlService(service, scm.SERVICE_CONTROL_STOP)
-            for _ in range(70):
-                if scm.QueryServiceStatus(service)[1] == scm.SERVICE_STOPPED:
-                    break
-                time.sleep(.5)
-            else:
-                raise OSError("Il servizio Inference Box non si è arrestato.")
+        stop_service(service)
         scm.DeleteService(service)
 
 

@@ -3,6 +3,7 @@
 import asyncio
 import os
 import subprocess
+import time
 import sys
 from contextlib import contextmanager
 from hashlib import sha256
@@ -66,8 +67,14 @@ def start(base):
 
 
 def stop(base):
-    if not windows_service.request_stop(service_name(base)):
-        signal_stop(base)
+    if windows_service.request_stop(service_name(base)):
+        return
+    signal_stop(base)
+    deadline = time.monotonic() + 30
+    while running(base):
+        if time.monotonic() >= deadline:
+            raise OSError("Il server Inference Box non si è arrestato.")
+        time.sleep(.25)
 
 
 def configure(base, root, profile, operation, expected_sid, arguments):
