@@ -116,7 +116,13 @@ if ($Action -eq 'Remove') {
     if ($choice.value -ne 'remove' -or !$PSCmdlet.ShouldProcess($Root, "Rimuovi l’app e il collegamento")) { return }
     $logicalExe = Join-Path $Root 'Orchestrator Server/InferenceBox/InferenceBox.exe'
     if (Get-Process -Name InferenceBox -ErrorAction SilentlyContinue | Where-Object { $_.Path -iin @($exe, $logicalExe) }) {
-        throw "Chiudi Inference Box dall’area di notifica prima di rimuoverlo."
+        throw "Arresta il server e chiudi Inference Box dall’area di notifica prima di rimuoverlo."
+    }
+    $boot = Get-ScheduledTask -TaskName 'Inference Box - *' -ErrorAction SilentlyContinue | Where-Object {
+        $_.Actions | Where-Object { $_.Execute -iin @($exe, $logicalExe) -and $_.Arguments -match '(?:^|\s)--boot-server(?:\s|$)' }
+    }
+    if ($boot) {
+        throw "Disattiva «Avvia prima dell’accesso» dal menu della tray prima di rimuovere l’app."
     }
     foreach ($path in $remove) {
         $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue

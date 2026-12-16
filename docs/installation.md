@@ -46,6 +46,14 @@ Il wizard scarica anche i due binari immagine DP4A usati nella configurazione di
 
 Il wizard scarica anche il GGUF FLUX.2 Klein Q4_K_M verificato tramite SHA-256. L’installazione dei due GGUF causali System One rimane manuale. I nomi, gli SHA-256 verificati e i link ai pesi di origine sono nella [scheda di provenienza](../resources/model-sources.md).
 
+## Avvio prima dell’accesso a Windows
+
+Dal menu della tray o dalla finestra di Inference Box seleziona **Avvia prima dell’accesso**. Windows chiede il consenso amministrativo e la password dell’account che esegue l’app. Utilità di pianificazione registra un’attività all’avvio con lo stesso account e con privilegi normali. L’app passa la password a Windows durante la registrazione. Il PIN di Windows Hello non abilita l’attività.
+
+L’API e il pannello possono rispondere prima del login. Restano validi gli indirizzi, il profilo dei modelli, le chiavi e le impostazioni del tunnel. **Avvia con Windows** controlla l’apertura della tray al login. Quando il server gira in background, **Esci** chiude la tray e **Arresta server** ferma il server. Se il server è già aperto quando attivi l’opzione, l’attività partirà al prossimo riavvio. Per provarla subito usa **Arresta server** seguito da **Avvia server**.
+
+Usa percorsi su volumi locali disponibili all’avvio. Per aggiornare arresta il server dalla tray, poi chiudi la tray. Prima di rimuovere l’installazione disattiva l’avvio prima dell’accesso.
+
 ## Layout su un solo disco o su più dischi
 
 | Voce logica | Disco singolo | Esempio a due dischi |

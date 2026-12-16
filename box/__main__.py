@@ -30,12 +30,22 @@ def instance_lock(state):
         yield
 
 
-async def serve(config):
+async def serve(config, boot_event=None):
     runtime = Runtime(config, tray_token=os.environ.pop("INFERENCE_BOX_TRAY_KEY", None))
     for signum in (signal.SIGINT, signal.SIGTERM):
         with suppress(ValueError):
             signal.signal(signum, lambda *_: runtime.stop.set())
-    await runtime.serve()
+    if boot_event is None:
+        await runtime.serve()
+        return
+    from .windows_boot import wait_for_stop
+
+    watch = asyncio.create_task(wait_for_stop(boot_event, runtime.stop))
+    try:
+        await runtime.serve()
+    finally:
+        watch.cancel()
+        await asyncio.gather(watch, return_exceptions=True)
 
 
 def main():
@@ -55,9 +65,29 @@ def main():
     parser.add_argument("--root", type=Path, help="Directory holding Models and Engines")
     parser.add_argument("--profiles", type=Path)
     parser.add_argument("--serve", action="store_true", help="Run the API without the desktop tray")
+    if os.name == "nt":
+        parser.add_argument("--boot-server", action="store_true", help="Run from the Windows boot task")
+        parser.add_argument("--configure-boot", choices=("enable", "disable"), help=argparse.SUPPRESS)
+        parser.add_argument("--boot-owner", help=argparse.SUPPRESS)
     parser.add_argument("--start-minimized", action="store_true", help="Start the desktop app in the notification area")
     parser.add_argument("--check-config", action="store_true", help="Validate configuration and exit")
     args = parser.parse_args()
+    if os.name == "nt" and args.configure_boot:
+        from . import windows_boot
+
+        config_args = ["--home", str(args.home.resolve())]
+        if args.root:
+            config_args += ["--root", str(args.root.resolve())]
+        if args.profiles:
+            config_args += ["--profiles", str(args.profiles.resolve())]
+        directory = args.home.resolve() if getattr(sys, "frozen", False) else Path(__file__).parent.parent
+        try:
+            windows_boot.configure(args.home, args.configure_boot, args.boot_owner,
+                                   [*windows_boot.command(), "--boot-server", *config_args], directory)
+        except Exception as exc:
+            windows_boot.show_configuration_error(exc)
+            raise SystemExit(1) from exc
+        return
     config = Configuration(args.home, args.root, args.profiles)
     if args.check_config:
         from .admin import PLAYGROUND_UI, PUBLIC
@@ -67,7 +97,12 @@ def main():
         if not all(page.is_file() for page in pages) or not config.profiles:
             raise SystemExit("Packaged UI or model profiles are missing")
         return
-    if args.serve or os.name != "nt":
+    if os.name == "nt" and args.boot_server:
+        from .windows_boot import stop_event
+
+        with instance_lock(config.state), stop_event(config.base) as event:
+            asyncio.run(serve(config, event))
+    elif args.serve or os.name != "nt":
         with instance_lock(config.state):
             asyncio.run(serve(config))
     else:

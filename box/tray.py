@@ -3,6 +3,7 @@ import secrets
 import subprocess
 import sys
 import threading
+import time
 import tkinter as tk
 import urllib.request
 import webbrowser
@@ -14,7 +15,7 @@ from PIL import Image, ImageDraw
 
 from .addresses import listener_addresses
 from .config import Settings, read_json
-from . import windows_startup
+from . import windows_boot, windows_startup
 
 
 def attach_tooltip(widget, text):
@@ -73,6 +74,11 @@ class Desktop:
         self.settings_url = tk.StringVar()
         self.launch_at_logon = windows_startup.enabled()
         self.startup_check = tk.BooleanVar(value=self.launch_at_logon)
+        self.launch_at_boot = False
+        self.boot_start_deadline = None
+        self.boot_failed = False
+        self.boot_setup = None
+        self.boot_check = tk.BooleanVar()
         self.launcher = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, "-m", "box"]
         self.arguments = ["--home", str(config.base), "--root", str(config.root),
                           "--profiles", str(config.profile_path.absolute())]
@@ -85,6 +91,8 @@ class Desktop:
         self.make_window()
         self.make_tray()
         self.show_addresses(config.settings)
+        self.refresh_boot_option()
+        self.root.after(500, self.poll)
 
     def show_addresses(self, settings):
         addresses = listener_addresses(settings)
@@ -139,6 +147,10 @@ class Desktop:
                                   command=lambda: self.set_startup(self.startup_check.get()), style="Box.TCheckbutton")
         startup.grid(row=7, column=0, columnspan=4, sticky="w", pady=(16, 0))
         attach_tooltip(startup, "Avvia il server all’accesso a Windows e mostra solo l’icona nell’area di notifica.")
+        boot = ttk.Checkbutton(frame, text="Avvia prima dell’accesso", variable=self.boot_check,
+                               command=self.toggle_boot, style="Box.TCheckbutton")
+        boot.grid(row=8, column=0, columnspan=4, sticky="w", pady=(6, 0))
+        attach_tooltip(boot, "Avvia il server al boot con questo account Windows. La tray si apre dopo l’accesso.")
         self.root.protocol("WM_DELETE_WINDOW", self.root.withdraw)
 
     def make_tray(self):
@@ -157,11 +169,45 @@ class Desktop:
                                     pystray.MenuItem("Arresta server", action(self.stop)),
                                     pystray.MenuItem("Avvia con Windows", action(self.toggle_startup),
                                                      checked=lambda _: self.launch_at_logon),
+                                    pystray.MenuItem("Avvia prima dell’accesso", action(self.toggle_boot),
+                                                     checked=lambda _: self.launch_at_boot,
+                                                     enabled=lambda _: self.boot_setup is None),
                                     pystray.MenuItem("Esci", action(self.quit)),
                                 ))
 
     def running(self):
         return self.process is not None and self.process.poll() is None
+
+    def refresh_boot_option(self):
+        try:
+            self.launch_at_boot = windows_boot.enabled(self.config.base)
+        except (OSError, windows_boot.pywintypes.com_error):
+            self.status.set("Utilità di pianificazione non disponibile")
+        self.boot_check.set(self.launch_at_boot)
+        self.icon.update_menu()
+
+    def toggle_boot(self):
+        self.boot_check.set(self.launch_at_boot)
+        if self.boot_setup is not None:
+            return
+        enabling = not self.launch_at_boot
+        if enabling and not messagebox.askokcancel(
+                "Avvio prima dell’accesso",
+                "Windows chiederà il consenso amministrativo e la password di questo account. "
+                "L’attività partirà al prossimo avvio del PC. Puoi usare Avvia server anche dopo aver arrestato il server attuale.",
+                parent=self.root):
+            return
+        try:
+            self.boot_setup = windows_boot.request_configuration(
+                self.launcher, self.arguments, self.working_directory, "enable" if enabling else "disable")
+        except (OSError, windows_boot.pywintypes.error) as exc:
+            if getattr(exc, "winerror", None) != 1223:
+                messagebox.showerror("Inference Box", "Impossibile aprire la configurazione di avvio.", parent=self.root)
+            return
+        self.icon.update_menu()
+
+    def background_running(self):
+        return windows_boot.running(self.config.base)
 
     def toggle_startup(self):
         self.set_startup(not self.launch_at_logon)
@@ -177,37 +223,59 @@ class Desktop:
         self.icon.update_menu()
 
     def start(self):
-        if self.running() or self.stopping:
+        if self.running() or self.stopping or self.background_running() or self.boot_start_deadline is not None:
             return
         args = [*self.launcher, "--serve", *self.arguments]
+        self.boot_failed = False
         try:
             settings = Settings.model_validate(read_json(self.config.settings_path, {}))
             self.control_port = settings.admin_port
+            if self.launch_at_boot:
+                windows_boot.start(self.config.base)
+                self.boot_start_deadline = time.monotonic() + 30
+                self.show_addresses(settings)
+                self.status.set("Avvio in background")
+                return
             self.process = subprocess.Popen(
                 args, cwd=self.working_directory,
                 env={**os.environ, "INFERENCE_BOX_TRAY_KEY": self.key},
                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 creationflags=subprocess.CREATE_NO_WINDOW,
             )
-        except (OSError, ValueError):
+        except (OSError, ValueError, windows_boot.pywintypes.com_error):
             self.status.set("Avvio non riuscito")
             return
         self.show_addresses(settings)
         self.status.set("Avvio in corso")
-        self.root.after(500, self.poll)
 
     def poll(self):
-        if not self.running():
-            if not self.stopping:
-                self.status.set("Server fermo")
-                self.icon.title = "Inference Box · fermo"
-            return
-        if not self.stopping:
+        if self.boot_setup is not None and windows_boot.configuration_completed(self.boot_setup) is not None:
+            self.boot_setup = None
+            self.refresh_boot_option()
+        if self.background_running():
+            self.boot_start_deadline = None
+            self.boot_failed = False
+            self.status.set("Server in background")
+            self.icon.title = "Inference Box · background"
+        elif self.stopping:
+            pass
+        elif self.running():
             self.status.set("Server in esecuzione")
             self.icon.title = "Inference Box · attivo"
+        elif self.boot_start_deadline is not None:
+            if time.monotonic() >= self.boot_start_deadline:
+                self.boot_start_deadline = None
+                self.boot_failed = True
+                self.status.set("Avvio in background non riuscito")
+        elif not self.boot_failed:
+            self.status.set("Server fermo")
+            self.icon.title = "Inference Box · fermo"
         self.root.after(1000, self.poll)
 
     def stop(self):
+        if self.background_running():
+            windows_boot.signal_stop(self.config.base)
+            return
         if not self.running() or self.stopping:
             return
         self.stopping = True
@@ -259,6 +327,8 @@ class Desktop:
             self.close()
 
     def close(self):
+        if self.boot_setup is not None:
+            self.boot_setup.Close()
         self.icon.stop()
         self.root.destroy()
 
